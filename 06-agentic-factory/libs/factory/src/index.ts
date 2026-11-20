@@ -13,6 +13,7 @@ export * from './core/application/use-cases/orchestrator/GetFactoryState.use-cas
 export * from './core/application/use-cases/orchestrator/GetInbox.use-case.js';
 export * from './core/application/use-cases/orchestrator/GetRateLimitPause.use-case.js';
 export * from './core/application/use-cases/orchestrator/RunOrchestratorTick.use-case.js';
+export * from './core/application/use-cases/orchestrator/WatchContinuousIntegration.use-case.js';
 export * from './core/application/use-cases/projects/CreateProject.use-case.js';
 export * from './core/application/use-cases/projects/CreateProjectFromIdea.use-case.js';
 export * from './core/application/use-cases/projects/GetProject.use-case.js';
@@ -35,6 +36,7 @@ export * from './core/domain/exceptions/InvalidStateTransitionError.js';
 export * from './core/domain/exceptions/ResourceConflictError.js';
 export * from './core/domain/exceptions/ResourceNotFoundError.js';
 export * from './core/domain/outbound/AgentGateway.port.js';
+export * from './core/domain/outbound/ContinuousIntegration.port.js';
 export * from './core/domain/outbound/FactoryEventPublisher.port.js';
 export * from './core/domain/outbound/IssueTracker.port.js';
 export * from './core/domain/outbound/ProjectRepository.port.js';

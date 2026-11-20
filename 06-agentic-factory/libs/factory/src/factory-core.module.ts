@@ -12,6 +12,7 @@ import { GetFactoryStateUseCase } from './core/application/use-cases/orchestrato
 import { GetInboxUseCase } from './core/application/use-cases/orchestrator/GetInbox.use-case.js';
 import { GetRateLimitPauseUseCase } from './core/application/use-cases/orchestrator/GetRateLimitPause.use-case.js';
 import { RunOrchestratorTickUseCase } from './core/application/use-cases/orchestrator/RunOrchestratorTick.use-case.js';
+import { WatchContinuousIntegrationUseCase } from './core/application/use-cases/orchestrator/WatchContinuousIntegration.use-case.js';
 import { CreateProjectUseCase } from './core/application/use-cases/projects/CreateProject.use-case.js';
 import { CreateProjectFromIdeaUseCase } from './core/application/use-cases/projects/CreateProjectFromIdea.use-case.js';
 import { GetProjectUseCase } from './core/application/use-cases/projects/GetProject.use-case.js';
@@ -26,6 +27,7 @@ import { InterruptStaleRunsUseCase } from './core/application/use-cases/runs/Int
 import { ListProjectRunsUseCase } from './core/application/use-cases/runs/ListProjectRuns.use-case.js';
 import { StartRunUseCase } from './core/application/use-cases/runs/StartRun.use-case.js';
 import type { AgentGateway } from './core/domain/outbound/AgentGateway.port.js';
+import type { ContinuousIntegration } from './core/domain/outbound/ContinuousIntegration.port.js';
 import type { FactoryEventPublisher } from './core/domain/outbound/FactoryEventPublisher.port.js';
 import type { IssueTracker } from './core/domain/outbound/IssueTracker.port.js';
 import type { ProjectRepository } from './core/domain/outbound/ProjectRepository.port.js';
@@ -43,6 +45,7 @@ export interface FactoryCoreModuleOptions {
   runRepository: RunRepository;
   agentGateway: AgentGateway;
   issueTracker: IssueTracker;
+  continuousIntegration: ContinuousIntegration;
   repositoryHost: RepositoryHost;
   projectWorkspace: ProjectWorkspace;
   projectVerifier: ProjectVerifier;
@@ -213,6 +216,12 @@ function createProviders(): Provider[] {
         ),
     ),
     factory(
+      WatchContinuousIntegrationUseCase,
+      [CORE_OPTIONS, IssueBoardService],
+      (o: Options, board: IssueBoardService) =>
+        new WatchContinuousIntegrationUseCase(o.continuousIntegration, board),
+    ),
+    factory(
       RunOrchestratorTickUseCase,
       [
         CORE_OPTIONS,
@@ -221,6 +230,7 @@ function createProviders(): Provider[] {
         RunExecutionService,
         GetRateLimitPauseUseCase,
         ConcludeIssueRunUseCase,
+        WatchContinuousIntegrationUseCase,
       ],
       (
         o: Options,
@@ -229,6 +239,7 @@ function createProviders(): Provider[] {
         execution: RunExecutionService,
         pause: GetRateLimitPauseUseCase,
         conclude: ConcludeIssueRunUseCase,
+        watchCi: WatchContinuousIntegrationUseCase,
       ) =>
         new RunOrchestratorTickUseCase(
           persistence,
@@ -239,6 +250,7 @@ function createProviders(): Provider[] {
           conclude,
           o.eventPublisher,
           o.settings,
+          watchCi,
         ),
     ),
     factory(

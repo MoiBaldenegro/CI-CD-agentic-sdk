@@ -1,6 +1,7 @@
 import { DynamicModule, Logger, Module, Provider } from '@nestjs/common';
 import {
   AGENT_GATEWAY,
+  CONTINUOUS_INTEGRATION,
   FACTORY_EVENT_PUBLISHER,
   FACTORY_SETTINGS,
   ISSUE_TRACKER,
@@ -17,6 +18,7 @@ import { resolvePersistenceDriver } from '../../../../global/persistence.config'
 import { CliAgentGateway } from './agents/cli-agent.gateway';
 import { InMemoryFactoryEventBus } from './events/in-memory-factory-event-bus';
 import { InMemoryRunEventStream } from './events/in-memory-run-event-stream';
+import { GhCliContinuousIntegration } from './github/gh-cli-continuous-integration';
 import { GhCliIssueTracker } from './github/gh-cli-issue-tracker';
 import { GhCliRepositoryHost } from './github/gh-cli-repository-host';
 import { InMemoryProjectRepository } from './persistence/in-memory-project.repository';
@@ -31,6 +33,7 @@ const TOKENS = [
   RUN_REPOSITORY,
   AGENT_GATEWAY,
   ISSUE_TRACKER,
+  CONTINUOUS_INTEGRATION,
   REPOSITORY_HOST,
   PROJECT_WORKSPACE,
   PROJECT_VERIFIER,
@@ -54,6 +57,7 @@ export class InfrastructureModule {
         ...repositoryProviders(persistence),
         { provide: AGENT_GATEWAY, useFactory: () => new CliAgentGateway(agents) },
         { provide: ISSUE_TRACKER, useClass: GhCliIssueTracker },
+        { provide: CONTINUOUS_INTEGRATION, useClass: GhCliContinuousIntegration },
         { provide: REPOSITORY_HOST, useFactory: () => new GhCliRepositoryHost() },
         { provide: PROJECT_WORKSPACE, useFactory: () => new FsProjectWorkspace() },
         { provide: PROJECT_VERIFIER, useFactory: () => new NpmProjectVerifier() },

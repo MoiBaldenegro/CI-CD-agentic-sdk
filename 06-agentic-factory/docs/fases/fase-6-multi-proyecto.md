@@ -76,6 +76,13 @@ cierra sin repetir las 24 h.
    peticiones a `/inbox` se cruzaban y la más vieja pisaba a la nueva. Ahora solo cuenta la
    respuesta de la petición más reciente (`dashboard.page.ts`).
 
+4. **La fábrica no veía el CI de GitHub.** Verifica en esta máquina (Node 26), pero el CI de
+   article-voice corre con Node 20 y estuvo en rojo desde #9 sin que nadie lo notara. Ahora, en
+   cada vuelta (como mucho cada 5 min por proyecto), `WatchContinuousIntegrationUseCase` revisa la
+   última ejecución de cada workflow en la rama base. Si alguna falló, abre un issue p0 con el
+   log del fallo, uno solo por workflow mientras siga abierto. Puerto `ContinuousIntegration`,
+   adaptador `GhCliContinuousIntegration`.
+
 ### Pendiente para operar sin supervisión
 
 - Arrancar el servidor como servicio propio (o en una terminal aparte), no como proceso de una

@@ -20,10 +20,18 @@ import { ProjectPhase } from '../../../domain/value-objects/project/ProjectPhase
 import type { FactorySettings } from '../../FactorySettings.js';
 import type { ConcludeIssueRunUseCase } from './ConcludeIssueRun.use-case.js';
 import type { GetRateLimitPauseUseCase } from './GetRateLimitPause.use-case.js';
+import type { WatchContinuousIntegrationUseCase } from './WatchContinuousIntegration.use-case.js';
 
 export interface TickAction {
   readonly project: string;
-  readonly action: 'started' | 'skipped' | 'recovered' | 'resumed' | 'triaged' | 'planned';
+  readonly action:
+    | 'started'
+    | 'skipped'
+    | 'recovered'
+    | 'resumed'
+    | 'triaged'
+    | 'planned'
+    | 'ci-failed';
   readonly detail: string;
 }
 
@@ -34,6 +42,7 @@ const DAY_MS = 24 * 60 * 60 * 1000;
  * lleva más tiempo sin correr va primero):
  * 1. retoma issues needs-human que el humano ya respondió;
  * 2. toma los issues abiertos por personas (triaje);
+ *    y, si el CI de GitHub quedó en rojo, abre un issue p0 con el error;
  * 3. lanza una sesión con el issue factory:ready más prioritario;
  * 4. si el backlog quedó vacío en building, despierta al planificador.
  * Al terminar la corrida, ConcludeIssueRun decide el estado del issue.
@@ -53,6 +62,7 @@ export class RunOrchestratorTickUseCase {
     private readonly concludeIssueRun: ConcludeIssueRunUseCase,
     private readonly events: FactoryEventPublisher,
     private readonly settings: FactorySettings,
+    private readonly watchContinuousIntegration: WatchContinuousIntegrationUseCase | null = null,
   ) {}
 
   async execute(): Promise<TickAction[]> {
@@ -142,6 +152,18 @@ export class RunOrchestratorTickUseCase {
         );
         action('triaged', `#${issue.number}`);
         changed = true;
+      }
+    }
+
+    // CI de GitHub: la verificación local no ve su entorno (otra versión de Node, otro sistema).
+    if (this.watchContinuousIntegration) {
+      try {
+        const reported = await this.watchContinuousIntegration.execute(project);
+        for (const number of reported) action('ci-failed', `#${number}`);
+        if (reported.length > 0) changed = true;
+      } catch (error: unknown) {
+        const message = error instanceof Error ? error.message : String(error);
+        this.logger.warn(`CI de ${project.slug}: ${message}`);
       }
     }
 

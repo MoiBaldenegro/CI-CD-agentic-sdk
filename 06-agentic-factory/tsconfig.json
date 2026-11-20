@@ -15,7 +15,31 @@
     "strict": true,
     "strictPropertyInitialization": false,
     "useUnknownInCatchVariables": true,
-    "forceConsistentCasingInFileNames": true
+    "forceConsistentCasingInFileNames": true,
+    "paths": {
+      "lib/factory": [
+        "libs/factory/src"
+      ],
+      "lib/factory/*": [
+        "libs/factory/src/*"
+      ],
+      "lib/persistence": [
+        "libs/persistence"
+      ],
+      "lib/persistence/*": [
+        "libs/persistence/*"
+      ],
+      "@app/shared-kernel": [
+        "libs/shared-kernel"
+      ],
+      "@app/shared-kernel/*": [
+        "libs/shared-kernel/*"
+      ]
+    }
   },
-  "exclude": ["node_modules", "dist", "work-directory"]
+  "exclude": [
+    "node_modules",
+    "dist",
+    "work-directory"
+  ]
 }

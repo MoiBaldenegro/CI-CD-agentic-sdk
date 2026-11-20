@@ -9,12 +9,12 @@ issues. Toma uno, lo resuelve en una sesión efímera, publica en `main`, lo cie
 
 | Pieza | Archivo | Qué hace |
 | --- | --- | --- |
-| Entorno git/gh | `src/github/exec.ts` | Credenciales vía `gh auth git-credential` sin tocar tu config global. Identidad fija con `GIT_AUTHOR_*` y `GIT_COMMITTER_*`. Sin prompts interactivos. Copiado de `05` (sin modificar `05`) |
-| Clon y publicación | `src/github/git-workspace.ts` | `ensureRepository`, `sync` (clon igual a `origin/main` y limpio), `publish` (commit, integración si el agente cambió de rama, push y detección de autores ajenos) |
-| Issues | `src/github/github-issues.ts` | Etiquetas, listar, cambiar estado (deja una sola `factory:*`), comentar, cerrar y crear, todo con `gh` |
-| Protocolo con el agente | `src/orchestrator/issue-protocol.ts` | Prompt del issue, validación de `result.json`, orden de prioridad y planificación de nuevos issues (sin duplicados y con tope) |
-| Orquestador | `src/orchestrator/orchestrator.service.ts` | Polling, recuperación tras reinicio, frenos y cierre de cada issue según el resultado |
-| Corridas | `src/runs/runs.service.ts` | `launch()`: sincroniza antes, publica después (solo si salió bien) y emite un evento `publish` |
+| Entorno git/gh | `src/modules/bounded/factory/infrastructure/github/gh-exec.ts` | Credenciales vía `gh auth git-credential` sin tocar tu config global. Identidad fija con `GIT_AUTHOR_*` y `GIT_COMMITTER_*`. Sin prompts interactivos. Copiado de `05` (sin modificar `05`) |
+| Clon y publicación | `src/modules/bounded/factory/infrastructure/github/gh-cli-repository-host.ts` | `ensureRepository`, `sync` (clon igual a `origin/main` y limpio), `publish` (commit, integración si el agente cambió de rama, push y detección de autores ajenos) |
+| Issues | `src/modules/bounded/factory/infrastructure/github/gh-cli-issue-tracker.ts` | Etiquetas, listar, cambiar estado (deja una sola `factory:*`), comentar, cerrar y crear, todo con `gh` |
+| Protocolo con el agente | `libs/factory/src/core/domain/services/IssueAgentProtocol.ts` y `IssueBacklogProtocol.ts` | Prompt del issue, validación de `result.json`, orden de prioridad y planificación de nuevos issues (sin duplicados y con tope) |
+| Orquestador | `libs/factory/src/core/application/use-cases/orchestrator/` + `src/modules/bounded/factory/infrastructure/orchestrator/orchestrator.scheduler.ts` | Polling, recuperación tras reinicio, frenos y cierre de cada issue según el resultado |
+| Corridas | `libs/factory/src/core/domain/services/RunExecutionService.ts` | `launch()`: sincroniza antes, publica después (solo si salió bien) y emite un evento `publish` |
 
 ### Etiquetas que crea en cada repo
 

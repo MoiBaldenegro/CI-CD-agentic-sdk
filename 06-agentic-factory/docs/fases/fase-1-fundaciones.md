@@ -6,17 +6,17 @@ Estado: **hecha (2026-11-19)**.
 
 | Pieza | Archivo | Qué hace |
 | --- | --- | --- |
-| Sandbox | `src/workspace/workspace.ts` | Toda ruta de proyecto se resuelve dentro de `./work-directory`; lo demás se rechaza |
-| Eventos normalizados | `src/agents/agent-event.ts` | `session`, `text`, `tool_call`, `tool_result`, `usage`, `rate_limit`, `result`, `error` |
-| Parser Claude Code | `src/agents/parsers/claude-code.parser.ts` | Traduce `claude -p --output-format stream-json --verbose` |
-| Parser OpenCode | `src/agents/parsers/opencode.parser.ts` | Traduce `opencode run --format json` |
-| Proceso CLI | `src/agents/cli-process.ts` | Lanza el CLI, lee JSONL en vivo, timeout y cancelación (mata el árbol) |
-| Runner Claude Code | `src/agents/claude-code.runner.ts` | Sesión efímera con la suscripción (ver abajo) |
-| Runner OpenCode | `src/agents/opencode.runner.ts` | Instrucciones por archivo temporal, `external_directory: deny` |
-| Memoria | `src/agents/memory-protocol.ts` | Crea `.factory/memory.md` y `handoff.md`; prompt de sistema de cada sesión |
-| Persistencia | `src/persistence/entities.ts` | Tablas `projects`, `runs`, `run_events` (Postgres) |
-| Corridas | `src/runs/runs.service.ts` | Una corrida a la vez por proyecto, eventos en orden, stream en vivo, recuperación tras reinicio |
-| API | `src/api/controllers.ts` | REST + SSE (ver README) |
+| Sandbox | `src/modules/bounded/factory/infrastructure/workspace/fs-project-workspace.ts` | Toda ruta de proyecto se resuelve dentro de `./work-directory`; lo demás se rechaza |
+| Eventos normalizados | `libs/factory/src/core/domain/AgentEvent.ts` | `session`, `text`, `tool_call`, `tool_result`, `usage`, `rate_limit`, `result`, `error` |
+| Parser Claude Code | `src/modules/bounded/factory/infrastructure/agents/parsers/claude-code.parser.ts` | Traduce `claude -p --output-format stream-json --verbose` |
+| Parser OpenCode | `src/modules/bounded/factory/infrastructure/agents/parsers/opencode.parser.ts` | Traduce `opencode run --format json` |
+| Proceso CLI | `src/modules/bounded/factory/infrastructure/agents/cli-process.ts` | Lanza el CLI, lee JSONL en vivo, timeout y cancelación (mata el árbol) |
+| Runner Claude Code | `src/modules/bounded/factory/infrastructure/agents/ClaudeCodeCliAgentAdapter.ts` | Sesión efímera con la suscripción (ver abajo) |
+| Runner OpenCode | `src/modules/bounded/factory/infrastructure/agents/OpenCodeCliAgentAdapter.ts` | Instrucciones por archivo temporal, `external_directory: deny` |
+| Memoria | `libs/factory/src/core/domain/services/SessionMemoryProtocol.ts` | Crea `.factory/memory.md` y `handoff.md`; prompt de sistema de cada sesión |
+| Persistencia | `src/modules/bounded/factory/infrastructure/persistence/*.orm-entity.ts` | Tablas `projects`, `runs`, `run_events` (Postgres) |
+| Corridas | `libs/factory/src/core/domain/services/RunExecutionService.ts` | Una corrida a la vez por proyecto, eventos en orden, stream en vivo, recuperación tras reinicio |
+| API | `src/modules/bounded/factory/controllers/` | REST + SSE (ver README) |
 
 ## Cómo se lanza Claude Code
 

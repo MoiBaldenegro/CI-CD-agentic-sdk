@@ -1,0 +1,93 @@
+import { resolve } from 'node:path';
+import { AgentKind, type AgentKindValue } from 'lib/factory';
+
+/** Directorio raíz donde los agentes tienen permitido trabajar (ver AGENTS.md). */
+export const AGENT_WORK_ROOT = resolve(process.cwd(), 'work-directory');
+
+export interface CliAgentConfig {
+  readonly defaultKind: AgentKindValue;
+  readonly timeoutMs: number;
+  readonly models: Record<AgentKindValue, string | null>;
+  readonly claude: {
+    /** Vacío = se busca el binario instalado. */
+    readonly bin: string | undefined;
+    readonly allowedTools: string[];
+    readonly disallowedTools: string[];
+  };
+  readonly opencode: {
+    readonly bin: string | undefined;
+  };
+}
+
+const DEFAULT_TIMEOUT_MS = 30 * 60 * 1_000;
+
+const DEFAULT_CLAUDE_ALLOWED_TOOLS = [
+  'Read',
+  'Edit',
+  'Write',
+  'Glob',
+  'Grep',
+  'TodoWrite',
+  // git solo de lectura: commit y push los hace la fábrica.
+  'Bash(git status:*)',
+  'Bash(git diff:*)',
+  'Bash(git log:*)',
+  'Bash(git show:*)',
+  'Bash(npm:*)',
+  'Bash(pnpm:*)',
+  'Bash(npx:*)',
+  'Bash(node:*)',
+  'Bash(ls:*)',
+  'Bash(mkdir:*)',
+];
+
+// Herramientas que no tienen sentido en una sesión desatendida.
+const DEFAULT_CLAUDE_DISALLOWED_TOOLS = [
+  'CronCreate',
+  'CronDelete',
+  'RemoteTrigger',
+  'PushNotification',
+  'SendMessage',
+  'ScheduleWakeup',
+  'DesignSync',
+  'EnterWorktree',
+  'ExitWorktree',
+  'Monitor',
+];
+
+export function resolveCliAgentConfig(): CliAgentConfig {
+  const configured = optionalEnv('DEFAULT_AGENT');
+  const timeout = Number(optionalEnv('AGENT_TIMEOUT_MS') ?? DEFAULT_TIMEOUT_MS);
+
+  return {
+    defaultKind: AgentKind.isValid(configured) ? configured : 'claude-code',
+    timeoutMs: Number.isFinite(timeout) && timeout > 0 ? timeout : DEFAULT_TIMEOUT_MS,
+    models: {
+      'claude-code': optionalEnv('CLAUDE_MODEL') ?? null,
+      opencode: optionalEnv('OPENCODE_MODEL') ?? null,
+    },
+    claude: {
+      bin: optionalEnv('CLAUDE_BIN'),
+      allowedTools: listEnv('CLAUDE_ALLOWED_TOOLS', DEFAULT_CLAUDE_ALLOWED_TOOLS),
+      disallowedTools: listEnv('CLAUDE_DISALLOWED_TOOLS', DEFAULT_CLAUDE_DISALLOWED_TOOLS),
+    },
+    opencode: {
+      bin: optionalEnv('OPENCODE_BIN'),
+    },
+  };
+}
+
+function optionalEnv(name: string): string | undefined {
+  const value = process.env[name]?.trim();
+  return value !== undefined && value.length > 0 ? value : undefined;
+}
+
+function listEnv(name: string, fallback: readonly string[]): string[] {
+  const value = optionalEnv(name);
+  return value
+    ? value
+        .split(',')
+        .map((item) => item.trim())
+        .filter(Boolean)
+    : [...fallback];
+}

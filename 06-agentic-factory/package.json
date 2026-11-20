@@ -10,8 +10,8 @@
     "start:dev": "nest start --watch",
     "db:up": "docker compose up -d postgres",
     "db:down": "docker compose stop postgres",
-    "lint": "eslint \"{src,test}/**/*.ts\"",
-    "format": "prettier --write \"src/**/*.ts\" \"test/**/*.ts\"",
+    "lint": "eslint \"{src,libs,test}/**/*.ts\"",
+    "format": "prettier --write \"src/**/*.ts\" \"test/**/*.ts\" \"libs/**/*.ts\"",
     "test": "jest"
   },
   "jest": {
@@ -21,15 +21,21 @@
       "ts"
     ],
     "rootDir": ".",
+    "testRegex": ".*.spec.ts$",
+    "transform": {
+      "^.+.(t|j)s$": "ts-jest"
+    },
+    "testEnvironment": "node",
     "roots": [
       "<rootDir>/src/",
-      "<rootDir>/test/"
+      "<rootDir>/libs/"
     ],
-    "testRegex": ".*\\.spec\\.ts$",
-    "transform": {
-      "^.+\\.ts$": "ts-jest"
-    },
-    "testEnvironment": "node"
+    "moduleNameMapper": {
+      "^(.{1,2}/.*).js$": "$1",
+      "^lib/factory(|/.*)$": "<rootDir>/libs/factory/src/$1",
+      "^lib/persistence(|/.*)$": "<rootDir>/libs/persistence/$1",
+      "^@app/shared-kernel(|/.*)$": "<rootDir>/libs/shared-kernel/$1"
+    }
   },
   "dependencies": {
     "@nestjs/common": "^10",
@@ -58,7 +64,9 @@
     "prettier": "^3",
     "source-map-support": "^0.5",
     "ts-jest": "^29",
+    "ts-loader": "^9",
     "ts-node": "^10",
+    "tsconfig-paths": "^4",
     "typescript": "^5"
   }
 }

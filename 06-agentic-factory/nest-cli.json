@@ -4,6 +4,19 @@
   "sourceRoot": "src",
   "compilerOptions": {
     "deleteOutDir": true,
+    "webpack": true,
+    "webpackConfigPath": "webpack.config.js",
     "tsConfigPath": "tsconfig.build.json"
+  },
+  "projects": {
+    "factory": {
+      "type": "library",
+      "root": "libs/factory",
+      "entryFile": "index",
+      "sourceRoot": "libs/factory/src",
+      "compilerOptions": {
+        "tsConfigPath": "libs/factory/tsconfig.lib.json"
+      }
+    }
   }
 }

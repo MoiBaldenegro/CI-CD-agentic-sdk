@@ -1,0 +1,10 @@
+export const PROJECT_REPOSITORY = Symbol('PROJECT_REPOSITORY');
+export const RUN_REPOSITORY = Symbol('RUN_REPOSITORY');
+export const AGENT_GATEWAY = Symbol('AGENT_GATEWAY');
+export const ISSUE_TRACKER = Symbol('ISSUE_TRACKER');
+export const REPOSITORY_HOST = Symbol('REPOSITORY_HOST');
+export const PROJECT_WORKSPACE = Symbol('PROJECT_WORKSPACE');
+export const PROJECT_VERIFIER = Symbol('PROJECT_VERIFIER');
+export const FACTORY_EVENT_PUBLISHER = Symbol('FACTORY_EVENT_PUBLISHER');
+export const RUN_EVENT_STREAM = Symbol('RUN_EVENT_STREAM');
+export const FACTORY_SETTINGS = Symbol('FACTORY_SETTINGS');

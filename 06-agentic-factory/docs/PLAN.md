@@ -148,7 +148,7 @@ Cada fase deja algo usable; no se pasa a la siguiente sin cumplir su criterio de
    - Sale cuando: se ve en vivo lo que hace el agente y se puede devolver un issue a `ready` desde la bandeja. Detalle: [fase-4-dashboard.md](fases/fase-4-dashboard.md).
 5. **De la idea al backlog — ✅ hecha (2026-11-19).** Descubrimiento + Planificador: "quiero un proyecto que haga X" → preguntas → repo con `docs/` e issues.
    - Sale cuando: desde una frase se obtiene un repo con visión, arquitectura y ≥ 5 issues `ready` que el bucle trabaja. Detalle: [fase-5-idea-a-backlog.md](fases/fase-5-idea-a-backlog.md).
-6. **Multi-proyecto — ✅ mecanismo probado (2026-11-19); falta la corrida de 24 h.** Sesiones en paralelo, límites de concurrencia global y por proyecto, freno por uso de la ventana de la suscripción.
+6. **Multi-proyecto — ✅ hecha (2026-11-20).** Sesiones en paralelo, límites de concurrencia global y por proyecto, freno por uso de la ventana de la suscripción.
    - Sale cuando: 3 proyectos avanzan 24 h seguidas sin choques. Detalle: [fase-6-multi-proyecto.md](fases/fase-6-multi-proyecto.md).
 7. **Fin del desarrollo continuo — ✅ hecha (2026-11-19).** Checklist *production-ready*, paso a `maintenance` y botón de detener o reactivar.
    - Sale cuando: un proyecto en mantenimiento solo corre agentes al llegar un issue nuevo. Detalle: [fase-7-mantenimiento.md](fases/fase-7-mantenimiento.md).

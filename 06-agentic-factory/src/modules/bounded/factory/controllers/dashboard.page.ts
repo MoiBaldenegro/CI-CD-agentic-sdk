@@ -639,6 +639,7 @@ async function loadSecrets() {
   try { state.secrets = await api(\`/projects/\${state.selected}/secrets\`); } catch { state.secrets = []; }
 }
 
+let inboxSeq = 0;
 async function refresh() {
   try {
     const s = await api('/state');
@@ -648,7 +649,10 @@ async function refresh() {
       state.selected = state.projects.some((p) => p.slug === saved) ? saved : state.projects[0] && state.projects[0].slug;
     }
     renderAndon();
-    api('/inbox').then((items) => { state.inbox = items; renderInbox(); renderAndon(); }).catch(() => {});
+    // Las respuestas pueden llegar desordenadas (la bandeja recorre todos los repos):
+    // solo cuenta la de la petición más reciente.
+    const seq = ++inboxSeq;
+    api('/inbox').then((items) => { if (seq !== inboxSeq) return; state.inbox = items; renderInbox(); renderAndon(); }).catch(() => {});
     return s;
   } catch (err) { toast(err.message, true); return null; }
 }

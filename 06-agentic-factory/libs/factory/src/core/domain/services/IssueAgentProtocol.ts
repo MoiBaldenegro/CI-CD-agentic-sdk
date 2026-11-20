@@ -114,6 +114,7 @@ export function buildIssuePrompt(
     '- No crees issues ni pull requests: proponlos en el resultado (nextIssues).',
     `- Los secretos (API keys, tokens, contraseñas) viven en ${SECRETS_FILE}, que no se commitea. Léelos desde el entorno o ese archivo; nunca los escribas en código, docs, tests ni en tu respuesta.`,
     `- Si necesitas algo que solo una persona puede dar (un secreto que falta en ${SECRETS_FILE}, cuentas, pagos, dominios, datos personales, borrar datos, decisiones de producto o de alcance), no lo inventes ni lo simules: termina con status "needs-human" y explica exactamente qué necesitas (si es un secreto, el nombre exacto de la variable).`,
+    '- Lo que se puede conseguir sin una persona lo consigues tú, no lo pides: descargar modelos, datasets o archivos públicos (de Hugging Face, npm, GitHub…), instalar dependencias, crear entornos (venv, node_modules) y usar las herramientas de esta máquina (navegadores como Chrome, GPU, Python, Docker). Guarda lo pesado o descargado en una carpeta ignorada por git dentro de tu directorio y deja el script que lo descarga. "needs-human" es solo para lo que de verdad requiere a una persona; si lo intentaste y falló, explica qué probaste y el error exacto.',
     '- Si el issue depende de otro trabajo que aún no existe, termina con status "blocked" y explica de qué depende.',
     '',
     `Al terminar, escribe el archivo ${RESULT_FILE} con este JSON (y nada más):`,

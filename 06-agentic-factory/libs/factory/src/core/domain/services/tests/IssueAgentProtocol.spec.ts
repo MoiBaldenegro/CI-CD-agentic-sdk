@@ -23,6 +23,7 @@ describe('buildIssuePrompt', () => {
     expect(prompt).toContain('Con email');
     expect(prompt).toContain(RESULT_FILE);
     expect(prompt).toContain('No hagas commit');
+    expect(prompt).toContain('lo consigues tú, no lo pides');
     expect(prompt).not.toContain('Issues abiertos');
   });
 

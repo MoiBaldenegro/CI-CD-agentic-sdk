@@ -31,21 +31,34 @@ const DEFAULT_CLAUDE_ALLOWED_TOOLS = [
   'Glob',
   'Grep',
   'TodoWrite',
-  // git solo de lectura: commit y push los hace la fábrica.
-  'Bash(git status:*)',
-  'Bash(git diff:*)',
-  'Bash(git log:*)',
-  'Bash(git show:*)',
-  'Bash(npm:*)',
-  'Bash(pnpm:*)',
-  'Bash(npx:*)',
-  'Bash(node:*)',
-  'Bash(ls:*)',
-  'Bash(mkdir:*)',
+  'WebFetch',
+  'WebSearch',
+  // Shell completo: el agente descarga, instala, prueba y mide solo (no hay humano
+  // que apruebe comandos). Lo peligroso se niega en DEFAULT_CLAUDE_DISALLOWED_TOOLS.
+  'Bash',
+  'PowerShell',
+];
+
+// git que escribe y gh: commit, push y ramas los hace la fábrica.
+const SHELL_DENY = [
+  'git commit',
+  'git push',
+  'git checkout',
+  'git switch',
+  'git reset',
+  'git rebase',
+  'git merge',
+  'git remote',
+  'git config',
+  'gh',
+  'rm -rf /',
+  'rm -rf ~',
+  'Remove-Item -Recurse -Force C:',
 ];
 
 // Herramientas que no tienen sentido en una sesión desatendida.
 const DEFAULT_CLAUDE_DISALLOWED_TOOLS = [
+  ...SHELL_DENY.flatMap((cmd) => [`Bash(${cmd}:*)`, `PowerShell(${cmd}:*)`]),
   'CronCreate',
   'CronDelete',
   'RemoteTrigger',

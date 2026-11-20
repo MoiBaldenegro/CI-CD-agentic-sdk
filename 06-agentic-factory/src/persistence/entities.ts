@@ -25,6 +25,27 @@ export class ProjectEntity {
   @Column({ type: 'varchar', length: 200 })
   directory: string;
 
+  /** Repo de GitHub (null = proyecto solo local). */
+  @Column({ name: 'repo_owner', type: 'varchar', length: 100, nullable: true })
+  repoOwner: string | null;
+
+  @Column({ name: 'repo_name', type: 'varchar', length: 100, nullable: true })
+  repoName: string | null;
+
+  @Column({ name: 'repo_url', type: 'varchar', length: 300, nullable: true })
+  repoUrl: string | null;
+
+  @Column({ name: 'base_branch', type: 'varchar', length: 100, default: 'main' })
+  baseBranch: string;
+
+  /** El orquestador toma issues factory:ready de este proyecto. */
+  @Column({ type: 'boolean', default: false })
+  autopilot: boolean;
+
+  /** Agente por defecto del proyecto (null = el de la fábrica). */
+  @Column({ type: 'varchar', length: 20, nullable: true })
+  agent: string | null;
+
   @CreateDateColumn({ name: 'created_at', type: 'timestamptz' })
   createdAt: Date;
 }
@@ -70,6 +91,14 @@ export class RunEntity {
 
   @Column({ name: 'event_count', type: 'int', default: 0 })
   eventCount: number;
+
+  /** Issue de GitHub que trabajó esta corrida (null = corrida manual). */
+  @Column({ name: 'issue_number', type: 'int', nullable: true })
+  issueNumber: number | null;
+
+  /** Commit publicado al terminar (proyectos con GitHub). */
+  @Column({ name: 'commit_sha', type: 'varchar', length: 40, nullable: true })
+  commitSha: string | null;
 
   @CreateDateColumn({ name: 'started_at', type: 'timestamptz' })
   startedAt: Date;

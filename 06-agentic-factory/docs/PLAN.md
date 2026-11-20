@@ -139,9 +139,9 @@ Cada fase deja algo usable; no se pasa a la siguiente sin cumplir su criterio de
 1. **Fundaciones — ✅ hecha (2026-11-19).** Proyecto en `06-agentic-factory/`, Postgres propio,
    adaptadores de Claude Code CLI y OpenCode CLI (suscripción) con eventos JSON en vivo, memoria en archivos.
    - Sale cuando: una sesión corre en `work-directory/<proyecto>` y sus eventos quedan en `run_events`. Detalle: [fase-1-fundaciones.md](fases/fase-1-fundaciones.md).
-2. **GitHub como estado — en curso.** Repo por proyecto, etiquetas `factory:*`, polling de issues,
+2. **GitHub como estado — ✅ hecha (2026-11-19).** Repo por proyecto, etiquetas `factory:*`, polling de issues,
    orquestador que toma `factory:ready`; el constructor cierra el issue y abre el de la siguiente acción.
-   - Sale cuando: con 3 issues creados a mano, la fábrica los resuelve y genera el siguiente sin intervención.
+   - Sale cuando: con 3 issues creados a mano, la fábrica los resuelve y genera el siguiente sin intervención. Detalle: [fase-2-github.md](fases/fase-2-github.md).
 3. **Pausa humana.** `factory:needs-human`: el agente explica qué necesita, el orquestador no lo retoma hasta que el humano responde.
    - Sale cuando: un issue que necesita un secreto se pausa, el humano lo resuelve y el agente termina.
 4. **Dashboard en tiempo real.** Vista por proyecto: fase, corridas activas, log en vivo (SSE), backlog por estado y bandeja "te necesitan".

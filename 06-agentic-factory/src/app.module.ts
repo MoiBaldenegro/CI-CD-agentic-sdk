@@ -4,7 +4,14 @@ import { APP_GUARD } from '@nestjs/core';
 import { TypeOrmModule } from '@nestjs/typeorm';
 import { AgentsModule } from './agents/agents.module';
 import { ApiKeyGuard } from './api/api-key.guard';
-import { ProjectsController, RunsController } from './api/controllers';
+import {
+  OrchestratorController,
+  ProjectsController,
+  RunsController,
+} from './api/controllers';
+import { GitHubIssues } from './github/github-issues';
+import { GitWorkspace } from './github/git-workspace';
+import { OrchestratorService } from './orchestrator/orchestrator.service';
 import {
   ENTITIES,
   ProjectEntity,
@@ -32,10 +39,13 @@ import { RunsService } from './runs/runs.service';
     TypeOrmModule.forFeature([ProjectEntity, RunEntity, RunEventEntity]),
     AgentsModule,
   ],
-  controllers: [ProjectsController, RunsController],
+  controllers: [ProjectsController, RunsController, OrchestratorController],
   providers: [
+    GitWorkspace,
+    GitHubIssues,
     ProjectsService,
     RunsService,
+    OrchestratorService,
     { provide: APP_GUARD, useClass: ApiKeyGuard },
   ],
 })

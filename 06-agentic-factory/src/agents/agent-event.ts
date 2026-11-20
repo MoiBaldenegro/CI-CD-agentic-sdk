@@ -26,7 +26,14 @@ export type AgentEvent =
       costUsd: number | null;
       durationMs: number | null;
     }
-  | { kind: 'error'; message: string };
+  | { kind: 'error'; message: string }
+  /** Lo emite la fábrica (no el CLI) al publicar en GitHub. */
+  | {
+      kind: 'publish';
+      commitSha: string | null;
+      changed: boolean;
+      foreignAuthors: string[];
+    };
 
 export const MAX_OUTPUT_CHARS = 4_000;
 

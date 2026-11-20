@@ -11,7 +11,11 @@ const DEFAULT_ALLOWED_TOOLS = [
   'Glob',
   'Grep',
   'TodoWrite',
-  'Bash(git:*)',
+  // git solo de lectura: commit y push los hace la fábrica.
+  'Bash(git status:*)',
+  'Bash(git diff:*)',
+  'Bash(git log:*)',
+  'Bash(git show:*)',
   'Bash(npm:*)',
   'Bash(pnpm:*)',
   'Bash(npx:*)',

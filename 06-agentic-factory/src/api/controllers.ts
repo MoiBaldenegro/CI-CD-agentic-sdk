@@ -8,12 +8,17 @@ import {
   NotFoundException,
   Param,
   ParseUUIDPipe,
+  Patch,
   Post,
   Query,
   Sse,
 } from '@nestjs/common';
 import { map, Observable } from 'rxjs';
-import { ProjectsService } from '../projects/projects.service';
+import { OrchestratorService } from '../orchestrator/orchestrator.service';
+import {
+  ProjectsService,
+  type CreateProjectInput,
+} from '../projects/projects.service';
 import {
   RunsService,
   type StartRunInput,
@@ -28,8 +33,19 @@ export class ProjectsController {
   ) {}
 
   @Post()
-  create(@Body() body: { name?: unknown }) {
-    return this.projects.create(body?.name);
+  create(@Body() body: CreateProjectInput) {
+    return this.projects.create(body ?? {});
+  }
+
+  @Patch(':slug')
+  update(@Param('slug') slug: string, @Body() body: { autopilot?: unknown; agent?: unknown }) {
+    return this.projects.update(slug, body ?? {});
+  }
+
+  @Post(':slug/autopilot')
+  @HttpCode(HttpStatus.OK)
+  autopilot(@Param('slug') slug: string, @Body() body: { enabled?: unknown }) {
+    return this.projects.setAutopilot(slug, body?.enabled);
   }
 
   @Get()
@@ -51,6 +67,26 @@ export class ProjectsController {
   @Get(':slug/runs')
   listRuns(@Param('slug') slug: string) {
     return this.runs.listForProject(slug);
+  }
+}
+
+@Controller('orchestrator')
+export class OrchestratorController {
+  constructor(private readonly orchestrator: OrchestratorService) {}
+
+  @Get()
+  async status() {
+    return {
+      config: this.orchestrator.config,
+      pause: await this.orchestrator.rateLimitPause(),
+    };
+  }
+
+  /** Fuerza una vuelta del bucle sin esperar al intervalo. */
+  @Post('tick')
+  @HttpCode(HttpStatus.OK)
+  tick() {
+    return this.orchestrator.tick();
   }
 }
 

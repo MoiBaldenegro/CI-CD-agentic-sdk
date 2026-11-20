@@ -8,6 +8,8 @@ export interface CliProcessOptions {
   /** Texto que se escribe en stdin (luego se cierra). */
   readonly stdin?: string;
   readonly timeoutMs: number;
+  /** Si el CLI pasa este tiempo sin escribir nada, se corta (proveedor sin respuesta). */
+  readonly idleTimeoutMs?: number;
   readonly signal?: AbortSignal;
   /** Cada línea JSON de stdout, en orden. */
   readonly onJson: (line: Record<string, unknown>) => void;
@@ -16,6 +18,8 @@ export interface CliProcessOptions {
 export interface CliProcessResult {
   readonly exitCode: number | null;
   readonly timedOut: boolean;
+  /** Se cortó por inactividad (idleTimeoutMs). */
+  readonly stalled: boolean;
   readonly aborted: boolean;
   /** stderr + líneas de stdout que no eran JSON (recortado). */
   readonly diagnostics: string;
@@ -38,7 +42,9 @@ export function runJsonlProcess(
     let buffer = '';
     let diagnostics = '';
     let timedOut = false;
+    let stalled = false;
     let aborted = false;
+    let idleTimer: NodeJS.Timeout | undefined;
 
     const note = (text: string) => {
       if (diagnostics.length < MAX_DIAGNOSTICS) {
@@ -68,6 +74,16 @@ export function runJsonlProcess(
       killTree(child.pid);
     }, options.timeoutMs);
 
+    const armIdle = () => {
+      if (!options.idleTimeoutMs) return;
+      clearTimeout(idleTimer);
+      idleTimer = setTimeout(() => {
+        stalled = true;
+        killTree(child.pid);
+      }, options.idleTimeoutMs);
+    };
+    armIdle();
+
     const onAbort = () => {
       aborted = true;
       killTree(child.pid);
@@ -76,6 +92,7 @@ export function runJsonlProcess(
 
     child.stdout.setEncoding('utf8');
     child.stdout.on('data', (chunk: string) => {
+      armIdle();
       buffer += chunk;
       let index = buffer.indexOf('\n');
       while (index !== -1) {
@@ -85,19 +102,24 @@ export function runJsonlProcess(
       }
     });
     child.stderr.setEncoding('utf8');
-    child.stderr.on('data', (chunk: string) => note(chunk));
+    child.stderr.on('data', (chunk: string) => {
+      armIdle();
+      note(chunk);
+    });
 
     child.on('error', (error) => {
       clearTimeout(timer);
+      clearTimeout(idleTimer);
       options.signal?.removeEventListener('abort', onAbort);
       reject(error);
     });
 
     child.on('close', (exitCode) => {
       clearTimeout(timer);
+      clearTimeout(idleTimer);
       options.signal?.removeEventListener('abort', onAbort);
       handleLine(buffer);
-      resolve({ exitCode, timedOut, aborted, diagnostics: diagnostics.trim() });
+      resolve({ exitCode, timedOut, stalled, aborted, diagnostics: diagnostics.trim() });
     });
 
     child.stdin.on('error', () => undefined);

@@ -52,6 +52,7 @@ export class ClaudeCodeCliAgentAdapter implements CliAgentRunner {
       env: subscriptionEnv(),
       stdin: request.prompt,
       timeoutMs: request.timeoutMs,
+        idleTimeoutMs: request.idleTimeoutMs,
       signal: request.signal,
       onJson: (line) => {
         for (const event of parseClaudeCodeLine(line)) {
@@ -62,16 +63,19 @@ export class ClaudeCodeCliAgentAdapter implements CliAgentRunner {
       },
     });
 
-    if (process_.timedOut || process_.aborted) {
+    if (process_.timedOut || process_.stalled || process_.aborted) {
       return {
         ok: false,
         text: state.lastText,
         sessionId: state.sessionId,
         costUsd: state.costUsd,
-        error: process_.timedOut
+        error: process_.stalled
+            ? `Sin actividad del agente durante ${request.idleTimeoutMs} ms: el proveedor no responde`
+            : process_.timedOut
           ? `Excedió el tiempo máximo de ${request.timeoutMs} ms`
           : 'Corrida cancelada',
         timedOut: process_.timedOut,
+          stalled: process_.stalled,
       };
     }
 
@@ -93,6 +97,7 @@ export class ClaudeCodeCliAgentAdapter implements CliAgentRunner {
             .filter(Boolean)
             .join('\n') || `claude terminó con código ${process_.exitCode}`,
       timedOut: false,
+      stalled: false,
     };
   }
 }

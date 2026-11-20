@@ -16,6 +16,7 @@ const request = {
   model: null,
   systemPrompt: 'SISTEMA',
   timeoutMs: 10_000,
+  idleTimeoutMs: 10_000,
 };
 
 describe('buildClaudeArgs', () => {
@@ -140,6 +141,24 @@ describe('procesos CLI (con un falso claude)', () => {
       onJson: () => undefined,
     });
     expect(result.timedOut).toBe(true);
+  });
+
+  it('corta por inactividad aunque falte para el timeout (proveedor sin respuesta)', async () => {
+    const script = await fakeCli(
+      'callado',
+      `process.stdout.write('{"a":1}\\n'); setTimeout(() => {}, 60_000);`,
+    );
+    const result = await runJsonlProcess({
+      command: process.execPath,
+      args: [script],
+      cwd: dir,
+      env: process.env,
+      timeoutMs: 30_000,
+      idleTimeoutMs: 400,
+      onJson: () => undefined,
+    });
+    expect(result.stalled).toBe(true);
+    expect(result.timedOut).toBe(false);
   });
 
   it('ClaudeCodeCliAgentAdapter: recibe el prompt por stdin y arma el resultado', async () => {

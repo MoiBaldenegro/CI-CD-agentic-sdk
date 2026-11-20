@@ -7,6 +7,7 @@ export interface AgentRunRequest {
   readonly model: string | null;
   readonly systemPrompt: string;
   readonly timeoutMs: number;
+  readonly idleTimeoutMs: number;
   readonly signal?: AbortSignal;
 }
 
@@ -17,6 +18,8 @@ export interface AgentRunOutcome {
   readonly costUsd: number | null;
   readonly error: string | null;
   readonly timedOut: boolean;
+  /** El agente dejó de responder (proveedor caído o sin cuota). */
+  readonly stalled: boolean;
 }
 
 /** Lanza una sesión efímera de un CLI de agente y emite sus eventos en vivo. */

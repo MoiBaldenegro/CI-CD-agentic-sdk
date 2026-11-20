@@ -173,13 +173,19 @@ export class RunOrchestratorTickUseCase {
     busy: boolean,
     pause: string | null,
   ): Promise<string | null> {
-    const { maxConcurrent, maxRunsPerProjectPerDay } = this.settings.orchestrator;
+    const { maxConcurrent, maxRunsPerProjectPerDay, agentCooldownMs } = this.settings.orchestrator;
     if (busy) return '';
     if (this.runExecutionService.activeCount() >= maxConcurrent) {
       return 'tope de corridas simultáneas';
     }
-    if (pause && this.runExecutionService.agentFor(project).usesClaudeSubscription()) {
+    const agent = this.runExecutionService.agentFor(project);
+    if (pause && agent.usesClaudeSubscription()) {
       return pause;
+    }
+    const unavailableAt = await this.runRepository.latestAgentUnavailable(agent.value);
+    const retryAt = unavailableAt ? Date.parse(unavailableAt) + agentCooldownMs : 0;
+    if (retryAt > Date.now()) {
+      return `${agent.value} no respondió; se reintenta después de ${new Date(retryAt).toISOString()}`;
     }
     const since = new Date(Date.now() - DAY_MS);
     if ((await this.runRepository.countStartedSince(project.id, since)) >= maxRunsPerProjectPerDay) {

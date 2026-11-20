@@ -72,6 +72,11 @@ export class InMemoryRunRepository implements RunRepository {
       .map((event) => structuredClone(event));
   }
 
+  async latestAgentUnavailable(agent: string): Promise<string | null> {
+    const [latest] = this.newestFirst((run) => run.agent === agent && run.outcome === 'agent-unavailable');
+    return latest?.finishedAt ?? null;
+  }
+
   async latestRateLimit(): Promise<RateLimitSnapshot | null> {
     const all = [...this.events.values()]
       .flat()

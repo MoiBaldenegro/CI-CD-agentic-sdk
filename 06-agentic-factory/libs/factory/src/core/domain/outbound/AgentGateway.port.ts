@@ -17,6 +17,8 @@ export interface AgentSessionOutcome {
   readonly costUsd: number | null;
   readonly error: string | null;
   readonly timedOut: boolean;
+  /** El agente dejó de responder (proveedor caído o sin cuota): no es culpa del issue. */
+  readonly stalled: boolean;
 }
 
 /** Lanza sesiones efímeras de los CLIs de agente (suscripción) y emite sus eventos. */

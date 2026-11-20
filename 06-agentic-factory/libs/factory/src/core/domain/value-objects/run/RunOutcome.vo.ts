@@ -11,6 +11,8 @@ export const RUN_OUTCOME = {
   TESTS_FAILED: 'tests-failed',
   FOREIGN_AUTHOR: 'foreign-author',
   SECRETS: 'secrets',
+  /** El agente no respondió (proveedor caído o sin cuota). No cuenta como intento. */
+  AGENT_UNAVAILABLE: 'agent-unavailable',
 } as const;
 
 export type RunOutcomeValue = (typeof RUN_OUTCOME)[keyof typeof RUN_OUTCOME];

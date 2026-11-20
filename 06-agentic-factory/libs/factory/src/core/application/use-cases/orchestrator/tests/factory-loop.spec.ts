@@ -139,6 +139,10 @@ class FakeRuns implements RunRepository {
   async latestRateLimit() {
     return this.rateLimit;
   }
+  async latestAgentUnavailable(agent: string) {
+    const [latest] = this.sorted((r) => r.agent === agent && r.outcome === 'agent-unavailable');
+    return latest?.finishedAt ?? null;
+  }
 }
 
 class FakeWorkspace implements ProjectWorkspace {
@@ -175,7 +179,7 @@ class FakeAgents implements AgentGateway {
   prompts: string[] = [];
   constructor(
     private readonly workspace: FakeWorkspace,
-    public script: { ok: boolean; result?: object | null } = { ok: true },
+    public script: { ok: boolean; result?: object | null; stalled?: boolean } = { ok: true },
   ) {}
   defaultModel() {
     return null;
@@ -190,6 +194,7 @@ class FakeAgents implements AgentGateway {
       costUsd: null,
       error: this.script.ok ? null : 'boom',
       timedOut: false,
+      stalled: this.script.stalled ?? false,
     };
   }
 }
@@ -235,6 +240,7 @@ const settings: FactorySettings = {
     maxAttempts: 2,
     maxIdleRuns: 3,
     autoTriage: true,
+    agentCooldownMs: 30 * 60_000,
   },
 };
 
@@ -333,6 +339,22 @@ describe('bucle de la fábrica', () => {
     await f.round();
     expect(f.tracker.status(n)).toBe('factory:needs-human');
     expect(f.tracker.lastComment(n)).toContain('2 intentos seguidos fallaron');
+  });
+
+  it('si el agente no responde, el issue vuelve a la cola sin contar intento y el agente se enfría', async () => {
+    const f = setup();
+    const n = f.tracker.add('Algo', ['factory:ready']);
+    f.agents.script = { ok: false, stalled: true };
+
+    for (let i = 0; i < 3; i++) await f.round();
+
+    // Solo una corrida: las vueltas siguientes respetan el enfriamiento.
+    expect(f.agents.prompts).toHaveLength(1);
+    expect(f.tracker.status(n)).toBe('factory:ready');
+    expect(f.tracker.lastComment(n)).not.toContain('Intento');
+    expect([...f.runs.runs.values()][0].outcome).toBe('agent-unavailable');
+    const actions = await f.round();
+    expect(actions.find((a) => a.action === 'skipped')?.detail).toContain('opencode no respondió');
   });
 
   it('secretos en el diff: no se publica y va al humano', async () => {

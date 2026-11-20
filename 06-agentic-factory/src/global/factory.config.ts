@@ -14,6 +14,7 @@ export function resolveFactorySettings(): FactorySettings {
       maxAttempts: positive('MAX_ATTEMPTS', 2),
       maxIdleRuns: positive('MAX_IDLE_RUNS', 3),
       autoTriage: process.env.AUTO_TRIAGE?.trim() !== 'false',
+      agentCooldownMs: positive('AGENT_COOLDOWN_MS', 30 * 60 * 1_000),
     },
   };
 }

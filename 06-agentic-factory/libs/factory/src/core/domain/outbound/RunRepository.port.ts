@@ -33,4 +33,6 @@ export interface RunRepository {
   ): Promise<StoredRunEvent[]>;
   /** Último reporte de una ventana conocida de la suscripción (five_hour, seven_day...). */
   latestRateLimit(): Promise<RateLimitSnapshot | null>;
+  /** Fin (ISO) de la última corrida de ese agente que terminó sin respuesta del proveedor. */
+  latestAgentUnavailable(agent: string): Promise<string | null>;
 }

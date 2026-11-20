@@ -91,6 +91,14 @@ export class TypeOrmRunRepository implements RunRepository {
     }));
   }
 
+  async latestAgentUnavailable(agent: string): Promise<string | null> {
+    const entity = await this.runs().findOne({
+      where: { agent, outcome: 'agent-unavailable' },
+      order: { finishedAt: 'DESC' },
+    });
+    return entity?.finishedAt ? entity.finishedAt.toISOString() : null;
+  }
+
   async latestRateLimit(): Promise<RateLimitSnapshot | null> {
     // Solo ventanas conocidas (five_hour, seven_day...). Un rechazo sin
     // ventana suele ser propio de un modelo (p. ej. uno que pide créditos)

@@ -12,6 +12,8 @@ export interface OrchestratorSettings {
   readonly maxIdleRuns: number;
   /** Tomar issues abiertos por personas (sin etiqueta factory:*). */
   readonly autoTriage: boolean;
+  /** Tras una corrida sin respuesta del proveedor, no se usa ese agente durante este tiempo. */
+  readonly agentCooldownMs: number;
 }
 
 export interface FactorySettings {

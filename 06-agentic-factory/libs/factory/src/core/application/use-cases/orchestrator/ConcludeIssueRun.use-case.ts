@@ -58,6 +58,15 @@ export class ConcludeIssueRunUseCase {
     const raw = run.status === 'succeeded' ? await this.workspace.takeResult(project.directory) : null;
     const result = raw === null ? null : parseIssueResult(raw, role);
 
+    // 0. El proveedor del agente no respondió: el issue vuelve a la cola sin
+    // contar intento; la vuelta del orquestador enfría ese agente.
+    if (report.agentUnavailable) {
+      await this.runExecutionService.conclude(run, RunOutcome.of(RUN_OUTCOME.AGENT_UNAVAILABLE));
+      await this.issueBoardService.setStatus(project, issue, IssueStatus.ready());
+      this.logger.warn(`#${issue.number} de ${slug}: ${run.agent} no respondió; vuelve a la cola sin contar intento`);
+      return;
+    }
+
     // 1. Fallos recuperables: se reintenta hasta maxAttempts.
     const failure = this.failureOf(report, result, commitLine);
     if (failure) {
@@ -184,7 +193,10 @@ export class ConcludeIssueRunUseCase {
     const { maxAttempts } = this.settings.orchestrator;
     await this.runExecutionService.conclude(run, failure.outcome);
 
-    const recent = await this.runRepository.findByIssue(project.id, issue.number, maxAttempts);
+    // Las corridas sin respuesta del proveedor no cuentan como intento.
+    const recent = (await this.runRepository.findByIssue(project.id, issue.number, maxAttempts * 4)).filter(
+      (previous) => previous.outcome !== RUN_OUTCOME.AGENT_UNAVAILABLE,
+    );
     const attempts = countLeading(recent, (previous) => RunOutcome.isRecoverableFailure(previous.outcome));
 
     if (attempts < maxAttempts) {

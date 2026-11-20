@@ -148,6 +148,7 @@ export class RunExecutionService implements RunExecutionServicePort {
     let seq = 0;
     let publish: PublishResult | null = null;
     let verify: VerifyResult | null = null;
+    let agentUnavailable = false;
     // Las escrituras se encadenan para que los eventos queden en orden.
     let writes: Promise<unknown> = Promise.resolve();
 
@@ -201,6 +202,7 @@ export class RunExecutionService implements RunExecutionServicePort {
         record,
       );
 
+      agentUnavailable = outcome.stalled;
       const secrets = await this.workspace.readSecrets(project.directory);
 
       // Revisor determinista: la suite de tests decide si se publica.
@@ -271,7 +273,7 @@ export class RunExecutionService implements RunExecutionServicePort {
       issueNumber: current.issueNumber,
       commitSha: current.commitSha,
     });
-    return { run: current, publish, verify };
+    return { run: current, publish, verify, agentUnavailable };
   }
 }
 

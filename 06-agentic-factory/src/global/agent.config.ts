@@ -7,6 +7,8 @@ export const AGENT_WORK_ROOT = resolve(process.cwd(), 'work-directory');
 export interface CliAgentConfig {
   readonly defaultKind: AgentKindValue;
   readonly timeoutMs: number;
+  /** Sin salida del CLI durante este tiempo = proveedor sin respuesta. */
+  readonly idleTimeoutMs: number;
   readonly models: Record<AgentKindValue, string | null>;
   readonly claude: {
     /** Vacío = se busca el binario instalado. */
@@ -20,6 +22,7 @@ export interface CliAgentConfig {
 }
 
 const DEFAULT_TIMEOUT_MS = 30 * 60 * 1_000;
+const DEFAULT_IDLE_TIMEOUT_MS = 10 * 60 * 1_000;
 
 const DEFAULT_CLAUDE_ALLOWED_TOOLS = [
   'Read',
@@ -58,10 +61,12 @@ const DEFAULT_CLAUDE_DISALLOWED_TOOLS = [
 export function resolveCliAgentConfig(): CliAgentConfig {
   const configured = optionalEnv('DEFAULT_AGENT');
   const timeout = Number(optionalEnv('AGENT_TIMEOUT_MS') ?? DEFAULT_TIMEOUT_MS);
+  const idle = Number(optionalEnv('AGENT_IDLE_TIMEOUT_MS') ?? DEFAULT_IDLE_TIMEOUT_MS);
 
   return {
     defaultKind: AgentKind.isValid(configured) ? configured : 'claude-code',
     timeoutMs: Number.isFinite(timeout) && timeout > 0 ? timeout : DEFAULT_TIMEOUT_MS,
+    idleTimeoutMs: Number.isFinite(idle) && idle > 0 ? idle : DEFAULT_IDLE_TIMEOUT_MS,
     models: {
       'claude-code': optionalEnv('CLAUDE_MODEL') ?? null,
       opencode: optionalEnv('OPENCODE_MODEL') ?? null,

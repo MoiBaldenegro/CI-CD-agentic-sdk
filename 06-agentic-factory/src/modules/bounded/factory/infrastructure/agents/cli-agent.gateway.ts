@@ -46,6 +46,7 @@ export class CliAgentGateway implements AgentGateway {
         model: request.model,
         systemPrompt: request.systemPrompt,
         timeoutMs: this.config.timeoutMs,
+        idleTimeoutMs: this.config.idleTimeoutMs,
         signal: request.signal,
       },
       onEvent,

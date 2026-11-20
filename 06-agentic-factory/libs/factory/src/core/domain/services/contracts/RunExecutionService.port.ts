@@ -25,6 +25,8 @@ export interface RunReport {
   readonly publish: PublishResult | null;
   /** Resultado de la suite de tests (null si no se pidió o el agente falló). */
   readonly verify: VerifyResult | null;
+  /** El agente no respondió: el issue no tiene la culpa y el agente se enfría. */
+  readonly agentUnavailable: boolean;
 }
 
 export interface LaunchedRun {

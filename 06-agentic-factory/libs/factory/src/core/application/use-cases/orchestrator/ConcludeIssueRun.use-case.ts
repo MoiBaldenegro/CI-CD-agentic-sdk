@@ -281,7 +281,9 @@ export class ConcludeIssueRunUseCase {
   }
 
   private async advance(project: ProjectPrimitives, phase: ProjectPhase): Promise<ProjectPrimitives> {
-    return this.saveAutomatic(Project.fromPrimitives(project).advanceTo(phase));
+    const advanced = await this.saveAutomatic(Project.fromPrimitives(project).advanceTo(phase));
+    await this.runExecutionService.recordPhase(advanced);
+    return advanced;
   }
 
   private async pause(project: ProjectPrimitives, reason: string): Promise<ProjectPrimitives> {

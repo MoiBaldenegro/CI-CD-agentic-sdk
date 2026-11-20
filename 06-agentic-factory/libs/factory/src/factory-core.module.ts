@@ -120,9 +120,9 @@ function createProviders(): Provider[] {
     ),
     factory(
       UpdateProjectUseCase,
-      [CORE_OPTIONS, ProjectPersistenceService],
-      (o: Options, persistence: ProjectPersistenceService) =>
-        new UpdateProjectUseCase(persistence, o.eventPublisher),
+      [CORE_OPTIONS, ProjectPersistenceService, RunExecutionService],
+      (o: Options, persistence: ProjectPersistenceService, execution: RunExecutionService) =>
+        new UpdateProjectUseCase(persistence, o.eventPublisher, execution),
     ),
     factory(
       ListProjectSecretsUseCase,

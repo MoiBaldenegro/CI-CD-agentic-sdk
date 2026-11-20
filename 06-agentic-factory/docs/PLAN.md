@@ -142,16 +142,16 @@ Cada fase deja algo usable; no se pasa a la siguiente sin cumplir su criterio de
 2. **GitHub como estado — ✅ hecha (2026-11-19).** Repo por proyecto, etiquetas `factory:*`, polling de issues,
    orquestador que toma `factory:ready`; el constructor cierra el issue y abre el de la siguiente acción.
    - Sale cuando: con 3 issues creados a mano, la fábrica los resuelve y genera el siguiente sin intervención. Detalle: [fase-2-github.md](fases/fase-2-github.md).
-3. **Pausa humana.** `factory:needs-human`: el agente explica qué necesita, el orquestador no lo retoma hasta que el humano responde.
-   - Sale cuando: un issue que necesita un secreto se pausa, el humano lo resuelve y el agente termina.
-4. **Dashboard en tiempo real.** Vista por proyecto: fase, corridas activas, log en vivo (SSE), backlog por estado y bandeja "te necesitan".
-   - Sale cuando: se ve en vivo lo que hace el agente y se puede devolver un issue a `ready` desde la bandeja.
-5. **De la idea al backlog.** Descubrimiento + Planificador: "quiero un proyecto que haga X" → preguntas → repo con `docs/` e issues.
-   - Sale cuando: desde una frase se obtiene un repo con visión, arquitectura y ≥ 5 issues `ready` que el bucle trabaja.
-6. **Multi-proyecto.** Sesiones en paralelo, límites de concurrencia global y por proyecto, freno por uso de la ventana de la suscripción.
-   - Sale cuando: 3 proyectos avanzan 24 h seguidas sin choques.
-7. **Fin del desarrollo continuo.** Checklist *production-ready*, paso a `maintenance` y botón de detener o reactivar.
-   - Sale cuando: un proyecto en mantenimiento solo corre agentes al llegar un issue nuevo.
+3. **Pausa humana — ✅ hecha (2026-11-19).** `factory:needs-human`: el agente explica qué necesita, el orquestador no lo retoma hasta que el humano responde.
+   - Sale cuando: un issue que necesita un secreto se pausa, el humano lo resuelve y el agente termina. Detalle: [fase-3-pausa-humana.md](fases/fase-3-pausa-humana.md).
+4. **Dashboard en tiempo real — ✅ hecha (2026-11-19).** Vista por proyecto: fase, corridas activas, log en vivo (SSE), backlog por estado y bandeja "te necesitan".
+   - Sale cuando: se ve en vivo lo que hace el agente y se puede devolver un issue a `ready` desde la bandeja. Detalle: [fase-4-dashboard.md](fases/fase-4-dashboard.md).
+5. **De la idea al backlog — ✅ hecha (2026-11-19).** Descubrimiento + Planificador: "quiero un proyecto que haga X" → preguntas → repo con `docs/` e issues.
+   - Sale cuando: desde una frase se obtiene un repo con visión, arquitectura y ≥ 5 issues `ready` que el bucle trabaja. Detalle: [fase-5-idea-a-backlog.md](fases/fase-5-idea-a-backlog.md).
+6. **Multi-proyecto — ✅ mecanismo probado (2026-11-19); falta la corrida de 24 h.** Sesiones en paralelo, límites de concurrencia global y por proyecto, freno por uso de la ventana de la suscripción.
+   - Sale cuando: 3 proyectos avanzan 24 h seguidas sin choques. Detalle: [fase-6-multi-proyecto.md](fases/fase-6-multi-proyecto.md).
+7. **Fin del desarrollo continuo — ✅ hecha (2026-11-19).** Checklist *production-ready*, paso a `maintenance` y botón de detener o reactivar.
+   - Sale cuando: un proyecto en mantenimiento solo corre agentes al llegar un issue nuevo. Detalle: [fase-7-mantenimiento.md](fases/fase-7-mantenimiento.md).
 
 ## Riesgos y guardarraíles
 
@@ -175,8 +175,8 @@ riesgo tiene un freno automático que lo convierte en `needs-human`.
 - [x] **OpenCode:** se queda como segundo adaptador.
 - [x] **Dónde:** proyecto nuevo `06-agentic-factory/`; `05-api` sin cambios.
 - [x] **Lectura de GitHub:** polling al inicio (funciona en local sin exponer nada).
-- [ ] **¿Qué es *production-ready*?** Checklist mínimo: tests verdes, despliegue, README, sin issues `p0`.
+- [x] **¿Qué es *production-ready*?** Tests verdes, README con instrucciones, visión documentada y sin bugs ni `p0` abiertos. El agente lo propone y la fábrica lo comprueba. El despliegue queda fuera por ahora.
 - [ ] **¿Aprobación humana entre fases?** Propuesta: sí al cerrar `discovery` y al pasar a `maintenance`.
-- [ ] **Push directo a `main` o PR con auto-merge.**
+- [x] **Push directo a `main`** tras tests verdes y escaneo de secretos. Los PR con auto-merge quedan como opción futura.
 - [ ] **Aislamiento:** contenedor por sesión, ¿cuándo?
-- [ ] **Umbral de uso** de la ventana de la suscripción para pausar.
+- [x] **Umbral de uso** de la ventana de la suscripción para pausar: 90 % (`RATE_LIMIT_PAUSE_AT`). Probado en vivo: pausó los proyectos con Claude Code y OpenCode siguió.

@@ -44,6 +44,12 @@ export interface RunExecutionServicePort {
   activeCount(): number;
   cancel(runId: string): boolean;
   conclude(run: RunPrimitives, outcome: RunOutcome): Promise<void>;
+  /**
+   * Publica la fase actual en `.factory/project.yml` del repo, para que el
+   * repo diga lo mismo que la base aunque no haya otra corrida. Devuelve el
+   * commit o null (sin repo, proyecto ocupado o sin cambios).
+   */
+  recordPhase(project: ProjectPrimitives): Promise<string | null>;
   /** Corridas "running" de un arranque anterior pasan a interrupted. */
   interruptStale(): Promise<number>;
   /** Cancela todas las corridas en curso (apagado del servidor). */

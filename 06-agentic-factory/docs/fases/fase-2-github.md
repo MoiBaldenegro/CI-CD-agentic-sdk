@@ -85,8 +85,8 @@ Para reforzarlo, Claude Code ya no tiene `Bash(git:*)`: solo `git status`, `diff
 
 ## Pruebas
 
-- `test/issue-protocol.spec.ts`: prioridad, prompt, validación de `result.json`, duplicados y tope.
-- `test/git-workspace.spec.ts`: contra un repo bare local. Cubre clon vacío, publicación con
+- `libs/factory/src/core/domain/services/tests/IssueAgentProtocol.spec.ts` e `IssueBacklogProtocol.spec.ts`: prioridad, prompt, validación de `result.json`, duplicados y tope.
+- `src/modules/bounded/factory/infrastructure/github/tests/gh-cli-repository-host.spec.ts`: contra un repo bare local. Cubre clon vacío, publicación con
   identidad forzada, descarte de restos, sin cambios no hay push, y que si el agente cambia de
   rama se integre a `main` y se detecte el autor ajeno.
 

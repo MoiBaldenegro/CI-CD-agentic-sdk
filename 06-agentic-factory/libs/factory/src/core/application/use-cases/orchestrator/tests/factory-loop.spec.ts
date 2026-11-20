@@ -206,7 +206,9 @@ class FakeHost implements RepositoryHost {
   async headSha() {
     return 'start';
   }
-  async publish() {
+  readonly messages: string[] = [];
+  async publish(_: string, __: RepositoryRef, message: string) {
+    this.messages.push(message);
     return this.publishResult;
   }
 }
@@ -369,6 +371,7 @@ describe('bucle de la fábrica', () => {
 
     await f.round();
     expect(f.current().phase).toBe('planning');
+    expect(f.host.messages).toContain('chore(factory): fase planning');
     const plan = [...f.tracker.open.values()].find((i) => i.title === 'Planear');
     expect(plan?.labels).toContain('role:planner');
 
@@ -395,6 +398,7 @@ describe('bucle de la fábrica', () => {
 
     await f.round();
     expect(f.current().phase).toBe('maintenance');
+    expect(f.host.messages.at(-1)).toBe('chore(factory): fase maintenance');
 
     // En mantenimiento no se despierta al planificador.
     expect((await f.round()).map((a) => a.action)).toEqual([]);

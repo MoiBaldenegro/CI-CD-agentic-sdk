@@ -5,12 +5,14 @@ import {
 } from '../../../domain/Project.entity.js';
 import type { FactoryEventPublisher } from '../../../domain/outbound/FactoryEventPublisher.port.js';
 import type { ProjectPersistenceServicePort } from '../../../domain/services/contracts/ProjectPersistenceService.port.js';
+import type { RunExecutionServicePort } from '../../../domain/services/contracts/RunExecutionService.port.js';
 
 /** Cambio de autopilot, agente o fase pedido por una persona. */
 export class UpdateProjectUseCase {
   constructor(
     private readonly projectPersistenceService: ProjectPersistenceServicePort,
     private readonly events: FactoryEventPublisher,
+    private readonly runExecutionService: RunExecutionServicePort,
   ) {}
 
   async execute(slug: string, change: ProjectSettingsChange): Promise<ProjectPrimitives> {
@@ -23,6 +25,7 @@ export class UpdateProjectUseCase {
       autopilot: updated.autopilot,
       agent: updated.agent,
     });
+    if (updated.phase !== current.phase) await this.runExecutionService.recordPhase(updated);
     return updated;
   }
 }

@@ -6,7 +6,7 @@ sesiones vive en archivos del repo de cada proyecto, y GitHub es la fuente de ve
 
 Plan completo en [docs/PLAN.md](docs/PLAN.md), con el detalle por fase en [docs/fases/](docs/fases/).
 
-**Estado: fases 1 a 7 implementadas.** El ciclo completo funciona:
+**Estado: fases 1 a 7 implementadas y probadas en vivo** (la 6, sin la corrida de 24 h). El ciclo completo funciona:
 
 1. Le das una idea.
 2. Descubrimiento pregunta lo que falta y escribe la visión.

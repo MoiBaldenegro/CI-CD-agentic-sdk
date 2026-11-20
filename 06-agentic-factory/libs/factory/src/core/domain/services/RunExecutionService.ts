@@ -105,6 +105,31 @@ export class RunExecutionService implements RunExecutionServicePort {
     await this.runs.save(Run.fromPrimitives(run).conclude(outcome));
   }
 
+  async recordPhase(project: ProjectPrimitives): Promise<string | null> {
+    if (!project.repository) return null;
+    // Si hay una corrida en curso, su commit ya lleva el project.yml.
+    if (this.busyProjects.has(project.id)) return null;
+    this.busyProjects.add(project.id);
+    try {
+      const cwd = this.workspace.resolve(project.directory);
+      const repo = RepositoryRef.from(
+        project.repository.owner,
+        project.repository.name,
+        project.repository.baseBranch,
+      );
+      await this.repositories.sync(cwd, repo);
+      const startSha = await this.repositories.headSha(cwd);
+      await this.workspace.prepare(project.directory, project);
+      const result = await this.repositories.publish(cwd, repo, `chore(factory): fase ${project.phase}`, startSha);
+      return result.commitSha;
+    } catch (error) {
+      this.logger.warn(`No se pudo publicar la fase de ${project.slug}: ${String(error)}`);
+      return null;
+    } finally {
+      this.busyProjects.delete(project.id);
+    }
+  }
+
   interruptStale(): Promise<number> {
     return this.runs.interruptRunning('El servidor se reinició durante la corrida');
   }

@@ -44,6 +44,14 @@ La metáfora es una planta de producción: cada proyecto es una **línea**, cada
 **API_KEY:** si está definida, el dashboard la pide una vez y la guarda en `localStorage`.
 `EventSource` no puede mandar headers, así que el guard también acepta `?key=`.
 
-## Prueba de salida
+## Prueba de salida — ✅ cumplida (2026-11-19)
 
-_Resultados abajo._
+- `GET /` sirve el dashboard (`text/html`, público). Los datos pasan por la API con su guard.
+- `GET /events` (SSE) emitió en vivo `issue.updated`, `run.started`, `project.created`, `run.finished`
+  y los cambios de fase mientras dos proyectos corrían a la vez.
+- `/state` lista proyectos, corridas activas, pausa y configuración; `/inbox` mostró el issue #7 de la
+  demo mientras esperaba `CALC_API_TOKEN`. Se respondió desde la API de la bandeja (`resume`) y el
+  issue volvió a la cola (ver [fase 3](fase-3-pausa-humana.md)).
+- `/runs/:id/stream` reproduce lo guardado y sigue en vivo sin duplicados (primero se suscribe a lo
+  vivo con buffer y después lee la base).
+- Todas las rutas que usa el HTML existen en los controladores nuevos (`factory`, `projects`, `runs`).

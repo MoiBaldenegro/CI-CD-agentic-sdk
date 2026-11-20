@@ -1,0 +1,6 @@
+node_modules/
+dist/
+work-directory/*
+!work-directory/.gitkeep
+*.log
+.env

@@ -1,0 +1,17 @@
+# Postgres propio de la fábrica (puerto 5433 para no chocar con otros).
+services:
+  postgres:
+    image: postgres:18
+    container_name: agentic-factory-postgres
+    restart: unless-stopped
+    environment:
+      POSTGRES_USER: ${DB_USER:-factory}
+      POSTGRES_PASSWORD: ${DB_PASSWORD:-factory}
+      POSTGRES_DB: ${DB_NAME:-agentic_factory}
+    ports:
+      - '127.0.0.1:${DB_PORT:-5433}:5432'
+    volumes:
+      - agentic-factory-pg:/var/lib/postgresql
+
+volumes:
+  agentic-factory-pg:

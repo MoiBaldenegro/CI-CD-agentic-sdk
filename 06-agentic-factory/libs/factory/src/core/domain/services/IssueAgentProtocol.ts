@@ -57,6 +57,7 @@ const ROLE_INSTRUCTIONS: Record<IssueRoleValue, string[]> = {
     '- Escribe o actualiza docs/architecture.md (componentes, stack, estructura de carpetas, cómo correr y probar) y docs/backlog.md (lista ordenada de lo que falta).',
     `- En nextIssues propone hasta ${IssueRole.planner().maxFollowUps} issues pequeños (cada uno cabe en una sesión), con role "constructor", criterios de aceptación verificables y prioridades. El primero debe dejar el proyecto ejecutable con tests (esqueleto) si aún no existe.`,
     '- No escribas código de producto.',
+    '- Este issue se cierra al terminar tu corrida. Si pide trabajo de construcción, medición o investigación (no de planificación), no lo descartes: proponlo en nextIssues como issue "constructor" con el mismo alcance, la misma prioridad y la referencia a este issue, para que el trabajo no se pierda.',
     '- Si el alcance del MVP de docs/vision.md ya está completo, los tests pasan, el README explica cómo instalar, correr y probar, y no quedan bugs conocidos ni issues p0, el producto está listo para producción: pon "productionReady": true y deja nextIssues vacía.',
   ],
 };

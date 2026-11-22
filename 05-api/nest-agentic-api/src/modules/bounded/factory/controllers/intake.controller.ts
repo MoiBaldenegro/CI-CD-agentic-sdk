@@ -13,6 +13,7 @@ import { Public } from '../../../../shared/auth/auth.guard';
 import {
   TaskIntakeService,
   type IntakeMessage,
+  type IntakeProject,
   type IntakeResult,
 } from '../intake/task-intake.service';
 import { renderManualApp } from './manual-app.page';
@@ -40,10 +41,14 @@ export class IntakeController {
   @Post('intake')
   @HttpCode(HttpStatus.OK)
   async next(
-    @Body() body: { messages?: IntakeMessage[] },
+    @Body()
+    body: {
+      messages?: IntakeMessage[];
+      project?: IntakeProject | null;
+    },
   ): Promise<IntakeResult> {
     try {
-      return await this.intake.next(body?.messages ?? []);
+      return await this.intake.next(body?.messages ?? [], body?.project);
     } catch (error: unknown) {
       if (error instanceof Error && error.name === 'BadRequestException') {
         throw error;

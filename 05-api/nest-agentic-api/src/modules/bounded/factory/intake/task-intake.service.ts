@@ -17,6 +17,12 @@ export interface TaskDraft {
   readonly acceptanceCriteria: string[];
 }
 
+/** Proyecto existente sobre el que se itera (repo fijo). */
+export interface IntakeProject {
+  readonly owner: string;
+  readonly name: string;
+}
+
 export type IntakeResult =
   | { readonly status: 'questions'; readonly questions: string[] }
   | { readonly status: 'ready'; readonly task: TaskDraft };
@@ -48,14 +54,20 @@ export class TaskIntakeService {
     private readonly agentApplicationService: AgentApplicationService,
   ) {}
 
-  async next(messages: IntakeMessage[]): Promise<IntakeResult> {
+  async next(
+    messages: IntakeMessage[],
+    project?: IntakeProject | null,
+  ): Promise<IntakeResult> {
     const conversation = validateMessages(messages);
+    const target = validateProject(project);
 
-    this.logger.log(`Admisión: ${conversation.length} mensajes`);
+    this.logger.log(
+      `Admisión: ${conversation.length} mensajes proyecto=${target ? `${target.owner}/${target.name}` : 'nuevo'}`,
+    );
 
     const response = await this.agentApplicationService.sendPrompt(
       Agent.create({ provider: 'opencode', agentId: 'intake', model: null }),
-      { text: buildPrompt(conversation), toolsEnabled: false },
+      { text: buildPrompt(conversation, target), toolsEnabled: false },
     );
 
     const parsed = parseIntakeResponse(response.text);
@@ -64,9 +76,12 @@ export class TaskIntakeService {
       return parsed;
     }
 
+    // Con proyecto existente el repo es fijo: se ignora lo que proponga el LLM.
     return {
       status: 'ready',
-      task: { ...parsed.task, owner: await this.defaultOwner() },
+      task: target
+        ? { ...parsed.task, owner: target.owner, repositoryName: target.name }
+        : { ...parsed.task, owner: await this.defaultOwner() },
     };
   }
 
@@ -121,7 +136,33 @@ function validateMessages(messages: unknown): IntakeMessage[] {
   });
 }
 
-function buildPrompt(conversation: IntakeMessage[]): string {
+const SLUG = /^[A-Za-z0-9._-]+$/;
+
+function validateProject(
+  project: IntakeProject | null | undefined,
+): IntakeProject | null {
+  if (project === null || project === undefined) {
+    return null;
+  }
+
+  const owner = typeof project.owner === 'string' ? project.owner.trim() : '';
+  const name = typeof project.name === 'string' ? project.name.trim() : '';
+
+  if (!SLUG.test(owner) || !SLUG.test(name) || /^\.+$/.test(name)) {
+    throw new BadRequestException('project.owner y project.name inválidos');
+  }
+
+  return { owner, name };
+}
+
+function buildPrompt(
+  conversation: IntakeMessage[],
+  project: IntakeProject | null,
+): string {
+  const context = project
+    ? `\n\nCONTEXTO: es una ITERACIÓN sobre el proyecto existente ${project.owner}/${project.name}. El usuario pide cambios o mejoras sobre lo que ya existe en ese repositorio. La ficha describe SOLO el cambio pedido (el agente verá el código actual). No inventes otro repositorio: usa repositoryName "${project.name}". No preguntes por stack ni estructura que ya existen; pregunta solo si el cambio en sí es ambiguo.`
+    : '';
+
   const transcript = conversation
     .map(
       (message) =>
@@ -129,7 +170,7 @@ function buildPrompt(conversation: IntakeMessage[]): string {
     )
     .join('\n\n');
 
-  return `${INTAKE_INSTRUCTIONS}\n\nConversación hasta ahora:\n\n${transcript}\n\nTu respuesta JSON:`;
+  return `${INTAKE_INSTRUCTIONS}${context}\n\nConversación hasta ahora:\n\n${transcript}\n\nTu respuesta JSON:`;
 }
 
 export function parseIntakeResponse(

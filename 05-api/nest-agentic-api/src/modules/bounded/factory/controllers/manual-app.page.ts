@@ -81,6 +81,13 @@ export function renderManualApp(): string {
     .summary { margin: 14px 0 0; padding: 12px 14px; border-radius: 10px; background: rgba(2, 6, 23, 0.5); white-space: pre-wrap; overflow-wrap: anywhere; font-size: 0.88rem; line-height: 1.5; }
     .meta { margin: 10px 0 0; font-size: 0.85rem; color: var(--muted); overflow-wrap: anywhere; }
     .meta a { color: var(--accent); }
+    .project-bar { display: flex; align-items: center; gap: 10px; flex-wrap: wrap; margin-bottom: 14px; padding: 12px 14px; }
+    .project-bar label { font-size: 0.8rem; color: var(--muted); white-space: nowrap; }
+    .project-bar input { flex: 1; min-width: 200px; }
+    .mode { font-size: 0.78rem; font-weight: 700; letter-spacing: 0.06em; padding: 4px 10px; border-radius: 999px; border: 1px solid currentColor; white-space: nowrap; }
+    .mode.new { color: var(--ok); }
+    .mode.iterate { color: var(--violet); }
+    input[readonly] { opacity: 0.7; cursor: not-allowed; }
     [hidden] { display: none !important; }
     @media (max-width: 600px) {
       header { flex-direction: column; }
@@ -106,6 +113,14 @@ export function renderManualApp(): string {
       </div>
     </header>
 
+    <section class="panel project-bar">
+      <label for="project">Proyecto</label>
+      <input id="project" list="projectList" placeholder="Nuevo proyecto · o escribe dueño/repo para iterar uno existente" autocomplete="off">
+      <datalist id="projectList"></datalist>
+      <span class="mode new" id="mode">NUEVO</span>
+      <button type="button" class="secondary" id="clearProject" hidden>Proyecto nuevo</button>
+    </section>
+
     <section class="panel">
       <div class="chat" id="chat" aria-live="polite">
         <p class="empty" id="empty">Ejemplo: <em>"Quiero una landing page para mi cafetería con menú y ubicación"</em>.</p>
@@ -124,7 +139,7 @@ export function renderManualApp(): string {
           <div class="field full"><label for="title">Título</label><input id="title" maxlength="200" required></div>
           <div class="field"><label for="owner">Dueño en GitHub</label><input id="owner" required pattern="[A-Za-z0-9._-]+"></div>
           <div class="field"><label for="repo">Repositorio</label><input id="repo" required pattern="[A-Za-z0-9._-]+"></div>
-          <div class="field"><label for="visibility">Visibilidad</label>
+          <div class="field" id="visibilityField"><label for="visibility">Visibilidad</label>
             <select id="visibility"><option value="private">Privado</option><option value="public">Público</option></select>
           </div>
           <div class="field full"><label for="description">Descripción para el agente</label><textarea id="description" rows="8" maxlength="20000" required></textarea></div>
@@ -141,7 +156,10 @@ export function renderManualApp(): string {
       <h2>Tarea enviada <span class="status" id="trackStatus"></span></h2>
       <p class="meta" id="trackMeta"></p>
       <div class="summary" id="trackSummary" hidden></div>
-      <div class="actions"><button type="button" id="newTask">Nueva tarea</button></div>
+      <div class="actions">
+        <button type="button" class="secondary" id="newProject">Proyecto nuevo</button>
+        <button type="button" id="iterate">Seguir iterando</button>
+      </div>
     </section>
   </div>
 
@@ -150,9 +168,83 @@ export function renderManualApp(): string {
       'use strict';
 
       var TERMINAL = ['IN_REVIEW', 'COMPLETED', 'FAILED', 'CANCELLED', 'BLOCKED'];
+      var SLUG = /^[A-Za-z0-9._-]+$/;
       var messages = [];
       var defaultOwner = '';
       var pollTimer = null;
+      var project = null; // { owner, name } cuando se itera un proyecto existente
+
+      var projectInput = document.getElementById('project');
+      var projectList = document.getElementById('projectList');
+      var modeBadge = document.getElementById('mode');
+      var clearProjectBtn = document.getElementById('clearProject');
+
+      function storageGet(key, fallback) {
+        try { var v = localStorage.getItem(key); return v ? JSON.parse(v) : fallback; } catch (e) { return fallback; }
+      }
+      function storageSet(key, value) {
+        try { localStorage.setItem(key, JSON.stringify(value)); } catch (e) { /* sin storage */ }
+      }
+
+      function parseProject(text) {
+        var parts = (text || '').trim().split('/');
+        if (parts.length !== 2 || !SLUG.test(parts[0]) || !SLUG.test(parts[1]) || /^\\.+$/.test(parts[1])) return null;
+        return { owner: parts[0], name: parts[1] };
+      }
+
+      function rememberProject(p) {
+        var recents = storageGet('factory-projects', []).filter(function (x) { return x !== p.owner + '/' + p.name; });
+        recents.unshift(p.owner + '/' + p.name);
+        storageSet('factory-projects', recents.slice(0, 20));
+        renderProjectList();
+      }
+
+      function renderProjectList(extra) {
+        var names = storageGet('factory-projects', []).concat(extra || []);
+        var seen = {};
+        projectList.textContent = '';
+        names.forEach(function (n) {
+          if (seen[n]) return;
+          seen[n] = true;
+          var opt = document.createElement('option');
+          opt.value = n;
+          projectList.appendChild(opt);
+        });
+      }
+
+      function setProject(p) {
+        project = p;
+        storageSet('factory-current-project', p);
+        projectInput.value = p ? p.owner + '/' + p.name : '';
+        modeBadge.className = 'mode ' + (p ? 'iterate' : 'new');
+        modeBadge.textContent = p ? 'ITERANDO' : 'NUEVO';
+        clearProjectBtn.hidden = !p;
+        document.querySelector('.subtitle').textContent = p
+          ? 'Pide cambios sobre ' + p.owner + '/' + p.name + '. Se publican directo en main.'
+          : 'Describe lo que quieres. Si falta información, el asistente te pregunta.';
+        input.placeholder = p
+          ? 'Ej.: "agrega una sección de testimonios" o "cambia los colores a azul"'
+          : 'Escribe tu pedido o responde las preguntas…';
+      }
+
+      projectInput.addEventListener('change', function () {
+        var text = projectInput.value.trim();
+        if (!text) { setProject(null); return; }
+        var p = parseProject(text);
+        if (!p) {
+          alert('Escribe el proyecto como dueño/repo, por ejemplo MiUsuario/mi-repo');
+          setProject(project);
+          return;
+        }
+        if (!project || project.owner !== p.owner || project.name !== p.name) resetConversation();
+        setProject(p);
+      });
+
+      clearProjectBtn.addEventListener('click', function () {
+        resetConversation();
+        setProject(null);
+        input.focus();
+      });
 
       var chat = document.getElementById('chat');
       var empty = document.getElementById('empty');
@@ -226,7 +318,7 @@ export function renderManualApp(): string {
         try {
           var result = await api('/factory/intake', {
             method: 'POST',
-            body: JSON.stringify({ messages: messages })
+            body: JSON.stringify({ messages: messages, project: project })
           });
           thinking.remove();
 
@@ -258,8 +350,14 @@ export function renderManualApp(): string {
 
       function showDraft(task) {
         document.getElementById('title').value = task.title;
-        document.getElementById('owner').value = task.owner || defaultOwner;
-        document.getElementById('repo').value = task.repositoryName;
+        var ownerInput = document.getElementById('owner');
+        var repoInput = document.getElementById('repo');
+        ownerInput.value = project ? project.owner : (task.owner || defaultOwner);
+        repoInput.value = project ? project.name : task.repositoryName;
+        // Iterando: el repo es fijo y la visibilidad ya existe.
+        ownerInput.readOnly = !!project;
+        repoInput.readOnly = !!project;
+        document.getElementById('visibilityField').hidden = !!project;
         document.getElementById('visibility').value = task.visibility;
         document.getElementById('description').value = task.description;
         document.getElementById('criteria').value = (task.acceptanceCriteria || []).join('\\n');
@@ -297,6 +395,9 @@ export function renderManualApp(): string {
 
           draft.hidden = true;
           composer.hidden = true;
+          // A partir de aquí, este repo es el proyecto actual.
+          setProject({ owner: owner, name: repo });
+          rememberProject({ owner: owner, name: repo });
           startTracking(result.task, owner, repo);
         } catch (error) {
           alert('No se pudo crear la tarea: ' + error.message);
@@ -340,14 +441,25 @@ export function renderManualApp(): string {
         summary.textContent = text;
       }
 
-      document.getElementById('newTask').addEventListener('click', function () {
+      function resetConversation() {
         clearInterval(pollTimer);
         messages = [];
         chat.querySelectorAll('.bubble').forEach(function (b) { b.remove(); });
         empty.hidden = false;
+        draft.hidden = true;
         tracking.hidden = true;
         composer.hidden = false;
-        input.placeholder = 'Escribe tu pedido o responde las preguntas…';
+      }
+
+      document.getElementById('iterate').addEventListener('click', function () {
+        resetConversation();
+        setProject(project);
+        input.focus();
+      });
+
+      document.getElementById('newProject').addEventListener('click', function () {
+        resetConversation();
+        setProject(null);
         input.focus();
       });
 
@@ -366,7 +478,11 @@ export function renderManualApp(): string {
           }
           var defaults = await api('/factory/intake/defaults');
           defaultOwner = defaults.owner || '';
+          // Proyectos conocidos: los recientes + los de las tareas existentes.
+          var tasks = await api('/factory/tasks');
+          renderProjectList((tasks || []).map(function (t) { return t.repository.owner + '/' + t.repository.name; }));
         } catch (e) { /* api() ya redirige si hace falta */ }
+        setProject(storageGet('factory-current-project', null));
         input.focus();
       })();
     })();

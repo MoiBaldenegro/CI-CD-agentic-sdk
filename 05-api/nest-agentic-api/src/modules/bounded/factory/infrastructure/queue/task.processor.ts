@@ -64,7 +64,7 @@ export class TaskProcessor extends WorkerHost {
       const published =
         workspace !== null && outcome.status !== 'BLOCKED'
           ? await this.repositoryWorkspace.publish(
-              workspace.directory,
+              workspace,
               `${task.title}\n\nFactory task: ${task.id}`,
             )
           : null;
@@ -227,14 +227,32 @@ function withRepositoryInfo(
   }
 
   const lines = [`Repositorio: ${workspace.url}`];
+  let status = outcome.status;
+
   if (published?.pushed) {
     lines.push(`Rama: ${published.branch}`, `Commit: ${published.commitSha}`);
+    if (published.mergedFrom) {
+      lines.push(
+        `Nota: el agente trabajó en la rama ${published.mergedFrom}; se integró a ${published.branch}.`,
+      );
+    }
   } else if (published !== null) {
     lines.push('Sin cambios para publicar.');
   }
 
+  if (published !== null && published.foreignAuthors.length > 0) {
+    // El agente firmó commits con otra identidad (p. ej. `--author`).
+    lines.push(
+      `ATENCIÓN: commits firmados con otra identidad: ${published.foreignAuthors.join(', ')}. Revisa el historial.`,
+    );
+    if (status === 'COMPLETED') {
+      status = 'IN_REVIEW';
+    }
+  }
+
   return {
     ...outcome,
+    status,
     summary: `${outcome.summary}\n\n${lines.join('\n')}`,
   };
 }

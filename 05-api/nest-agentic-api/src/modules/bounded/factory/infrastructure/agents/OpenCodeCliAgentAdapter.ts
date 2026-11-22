@@ -293,7 +293,7 @@ function createWorkspaceSystemPrompt(
     'No uses rutas de la raíz del sistema ni accedas a C:\\, /, /c o directorios externos.',
     'Si una instrucción solicita una ruta externa, pide confirmación antes de usarla.',
     gitAccess
-      ? 'Puedes usar git y gh (sesión de GitHub ya autenticada) solo sobre el repositorio de este directorio: commits, ramas, push, PRs e issues de ese repo. No crees, borres ni modifiques otros repositorios, no cambies su configuración ni la visibilidad, y no hagas push --force.'
+      ? 'Puedes usar git y gh (sesión de GitHub ya autenticada) solo sobre el repositorio de este directorio. No crees, borres ni modifiques otros repositorios, no cambies su configuración ni la visibilidad, y no hagas push --force. No cambies la identidad de git: no uses -c user.name, -c user.email, --author ni git config user.*; la fábrica ya firma los commits.'
       : 'No ejecutes git ni gh: la fábrica se encarga de commits, push y repositorios.',
   ].join('\n');
 }

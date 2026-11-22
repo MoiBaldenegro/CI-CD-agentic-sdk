@@ -53,6 +53,7 @@
   "exclude": [
     "node_modules",
     "dist",
+    "work-directory",
     "libs/persistence/mongodb",
     "src/modules/bounded/factory/infrastructure/agents/OpenCodeAgentAdapter.ts"
   ]

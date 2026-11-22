@@ -4,6 +4,7 @@
     "node_modules",
     "test",
     "dist",
+    "work-directory",
     "**/*spec.ts",
     "libs/persistence/mongodb",
     "src/modules/bounded/factory/infrastructure/agents/OpenCodeAgentAdapter.ts"

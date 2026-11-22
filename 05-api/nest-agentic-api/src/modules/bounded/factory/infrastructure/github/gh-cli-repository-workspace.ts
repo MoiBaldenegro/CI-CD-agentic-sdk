@@ -4,7 +4,7 @@ import { existsSync } from 'node:fs';
 import { mkdir } from 'node:fs/promises';
 import { dirname, join } from 'node:path';
 import { AGENT_WORK_ROOT } from '../../../../../global/agent.config';
-import { ghExecutable, ghGitEnv } from './gh-git-env';
+import { factoryGitIdentity, ghExecutable, ghGitEnv } from './gh-git-env';
 
 export interface RepositoryTarget {
   readonly owner: string;
@@ -16,12 +16,19 @@ export interface PreparedRepository {
   readonly directory: string;
   readonly url: string;
   readonly created: boolean;
+  readonly baseBranch: string;
+  /** HEAD antes de que trabaje el agente (null si el repo está vacío). */
+  readonly startSha: string | null;
 }
 
 export interface PublishResult {
   readonly pushed: boolean;
   readonly commitSha: string | null;
   readonly branch: string | null;
+  /** El agente trabajó en otra rama y se integró a la rama base. */
+  readonly mergedFrom: string | null;
+  /** Autores de commits de esta tarea que no son la identidad de la fábrica. */
+  readonly foreignAuthors: string[];
 }
 
 const COMMAND_TIMEOUT_MS = 5 * 60 * 1_000;
@@ -66,59 +73,137 @@ export class GhCliRepositoryWorkspace {
     }
 
     await this.syncClone(fullName, directory, repo.baseBranch);
+    const startSha = await this.headSha(directory);
 
-    return { directory, url, created };
+    return {
+      directory,
+      url,
+      created,
+      baseBranch: repo.baseBranch,
+      startSha,
+    };
   }
 
   /**
-   * Red de seguridad tras el agente: commitea lo que haya quedado sin
-   * commit y empuja la rama actual si tiene commits que origin no tiene.
-   * Si el agente ya hizo commit y push él mismo, no hace nada.
+   * Red de seguridad tras el agente. Todo termina en la rama base:
+   * 1. commitea lo que haya quedado sin commit,
+   * 2. si el agente trabajó en otra rama, la mergea a la rama base,
+   * 3. hace push de la rama base si origin no la tiene al día,
+   * 4. reporta commits de la tarea firmados con otra identidad.
    */
-  async publish(directory: string, message: string): Promise<PublishResult> {
-    await this.git(directory, ['add', '-A']);
+  async publish(
+    prepared: PreparedRepository,
+    message: string,
+  ): Promise<PublishResult> {
+    const { directory, baseBranch } = prepared;
 
+    await this.git(directory, ['add', '-A']);
     const status = await this.git(directory, ['status', '--porcelain']);
     if (status.trim().length > 0) {
       await this.git(directory, ['commit', '-m', message]);
     }
 
-    const hasCommits = await this.git(directory, [
-      'rev-parse',
-      '--verify',
-      'HEAD',
-    ])
-      .then(() => true)
-      .catch(() => false);
-
-    if (!hasCommits) {
+    if ((await this.headSha(directory)) === null) {
       this.logger.warn(`Sin cambios para publicar en ${directory}`);
-      return { pushed: false, commitSha: null, branch: null };
+      return {
+        pushed: false,
+        commitSha: null,
+        branch: null,
+        mergedFrom: null,
+        foreignAuthors: [],
+      };
     }
 
-    const branch = (
+    const current = (
       await this.git(directory, ['rev-parse', '--abbrev-ref', 'HEAD'])
     ).trim();
+    let mergedFrom: string | null = null;
+
+    if (current !== baseBranch) {
+      this.logger.warn(
+        `El agente dejó la rama ${current}; se integra a ${baseBranch}`,
+      );
+      const baseExists = await this.git(directory, [
+        'rev-parse',
+        '--verify',
+        `refs/heads/${baseBranch}`,
+      ])
+        .then(() => true)
+        .catch(() => false);
+
+      if (baseExists) {
+        await this.git(directory, ['checkout', baseBranch]);
+        await this.git(directory, ['merge', '--no-edit', current]);
+      } else {
+        // Repo vacío: la rama base aún no existe; nace desde el trabajo hecho.
+        await this.git(directory, ['checkout', '-B', baseBranch]);
+      }
+      mergedFrom = current;
+    }
+
     const commitSha = (await this.git(directory, ['rev-parse', 'HEAD'])).trim();
 
     await this.git(directory, ['fetch', 'origin']);
     const remoteSha = await this.git(directory, [
       'rev-parse',
       '--verify',
-      `origin/${branch}`,
+      `origin/${baseBranch}`,
     ])
       .then((sha) => sha.trim())
       .catch(() => null);
 
-    if (remoteSha === commitSha) {
-      this.logger.log(`Rama ${branch} ya publicada commit=${commitSha}`);
-      return { pushed: true, commitSha, branch };
+    if (remoteSha !== commitSha) {
+      await this.git(directory, ['push', '-u', 'origin', baseBranch]);
+      this.logger.log(`Push a ${baseBranch} commit=${commitSha}`);
+    } else {
+      this.logger.log(`Rama ${baseBranch} ya publicada commit=${commitSha}`);
     }
 
-    await this.git(directory, ['push', '-u', 'origin', branch]);
+    return {
+      pushed: true,
+      commitSha,
+      branch: baseBranch,
+      mergedFrom,
+      foreignAuthors: await this.foreignAuthors(directory, prepared.startSha),
+    };
+  }
 
-    this.logger.log(`Push a ${branch} commit=${commitSha}`);
-    return { pushed: true, commitSha, branch };
+  private async headSha(directory: string): Promise<string | null> {
+    return this.git(directory, ['rev-parse', '--verify', 'HEAD'])
+      .then((sha) => sha.trim())
+      .catch(() => null);
+  }
+
+  private async foreignAuthors(
+    directory: string,
+    startSha: string | null,
+  ): Promise<string[]> {
+    const identity = factoryGitIdentity();
+    if (identity === null) {
+      return [];
+    }
+
+    const range = startSha ? [`${startSha}..HEAD`] : ['HEAD'];
+    const output = await this.git(directory, [
+      'log',
+      '--format=%an <%ae>|%ce',
+      ...range,
+    ]);
+
+    const foreign = new Set<string>();
+    for (const line of output.split(/\r?\n/)) {
+      const [author, committerEmail] = line.split('|');
+      if (!author) continue;
+      const authorEmail = /<([^>]*)>/.exec(author)?.[1] ?? '';
+      if (
+        authorEmail.toLowerCase() !== identity.email.toLowerCase() ||
+        (committerEmail ?? '').toLowerCase() !== identity.email.toLowerCase()
+      ) {
+        foreign.add(author);
+      }
+    }
+
+    return [...foreign];
   }
 
   private async findRepository(fullName: string): Promise<string | null> {
@@ -180,6 +265,10 @@ export class GhCliRepositoryWorkspace {
       // Repo vacío (recién creado): rama sin commits todavía.
       await this.git(directory, ['checkout', '-f', '-B', baseBranch]);
     }
+
+    // Borra archivos sin seguimiento que dejó una tarea anterior (fallida
+    // o bloqueada), para que no se cuelen en el commit de esta tarea.
+    await this.git(directory, ['clean', '-fd']);
   }
 
   private git(cwd: string, args: string[]): Promise<string> {

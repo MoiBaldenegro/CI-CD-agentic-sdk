@@ -46,9 +46,10 @@ export function buildTaskExecutionPrompt(
     '',
     ...(repositoryUrl
       ? [
-          `Tu directorio actual es un clon de ${repositoryUrl}.`,
+          `Tu directorio actual es un clon de ${repositoryUrl}, en la rama ${task.repository.baseBranch}.`,
+          'Puede que ya tenga trabajo de tareas anteriores: revisa lo que existe y construye sobre ello en lugar de empezar de cero.',
           gitAccess
-            ? 'Crea o modifica los archivos directamente en él. Puedes hacer commit y push tú mismo; si dejas cambios pendientes, la fábrica los publica al terminar.'
+            ? `Trabaja directamente en la rama ${task.repository.baseBranch}: haz commit y push a ${task.repository.baseBranch}. No crees ramas ni Pull Requests. Si dejas cambios pendientes, la fábrica los publica al terminar.`
             : 'Crea o modifica los archivos directamente en él. No ejecutes git ni gh.',
           '',
         ]

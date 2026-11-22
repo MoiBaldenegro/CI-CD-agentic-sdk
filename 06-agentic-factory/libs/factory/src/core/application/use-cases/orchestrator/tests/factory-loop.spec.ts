@@ -129,6 +129,9 @@ class FakeRuns implements RunRepository {
   async countStartedSince() {
     return 0;
   }
+  async startTimesSince() {
+    return [];
+  }
   async interruptRunning() {
     return 0;
   }

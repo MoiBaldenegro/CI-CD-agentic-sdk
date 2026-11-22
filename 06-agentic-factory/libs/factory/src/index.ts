@@ -7,6 +7,7 @@ export * from './core/application/services/RunApplicationService.js';
 export * from './core/application/use-cases/issues/CreateProjectIssue.use-case.js';
 export * from './core/application/use-cases/issues/GetIssueComments.use-case.js';
 export * from './core/application/use-cases/issues/ListProjectIssues.use-case.js';
+export * from './core/application/use-cases/issues/CloseIssue.use-case.js';
 export * from './core/application/use-cases/issues/ResumeIssue.use-case.js';
 export * from './core/application/use-cases/orchestrator/ConcludeIssueRun.use-case.js';
 export * from './core/application/use-cases/orchestrator/GetFactoryState.use-case.js';

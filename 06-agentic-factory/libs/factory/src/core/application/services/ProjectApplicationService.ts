@@ -7,6 +7,7 @@ import type {
 } from '../use-cases/issues/CreateProjectIssue.use-case.js';
 import type { GetIssueCommentsUseCase } from '../use-cases/issues/GetIssueComments.use-case.js';
 import type { IssueView, ListProjectIssuesUseCase } from '../use-cases/issues/ListProjectIssues.use-case.js';
+import type { CloseIssueUseCase } from '../use-cases/issues/CloseIssue.use-case.js';
 import type { ResumeIssueUseCase } from '../use-cases/issues/ResumeIssue.use-case.js';
 import type { CreateProjectCommand, CreateProjectUseCase } from '../use-cases/projects/CreateProject.use-case.js';
 import type {
@@ -33,6 +34,7 @@ export class ProjectApplicationService {
     private readonly createProjectIssueUseCase: CreateProjectIssueUseCase,
     private readonly getIssueCommentsUseCase: GetIssueCommentsUseCase,
     private readonly resumeIssueUseCase: ResumeIssueUseCase,
+    private readonly closeIssueUseCase: CloseIssueUseCase,
   ) {}
 
   createProject(command: CreateProjectCommand): Promise<ProjectPrimitives> {
@@ -77,5 +79,9 @@ export class ProjectApplicationService {
 
   resumeIssue(slug: string, number: number, comment: string | null): Promise<{ number: number; status: string }> {
     return this.resumeIssueUseCase.execute(slug, number, comment);
+  }
+
+  closeIssue(slug: string, number: number, comment: string | null): Promise<{ number: number; status: 'closed' }> {
+    return this.closeIssueUseCase.execute(slug, number, comment);
   }
 }

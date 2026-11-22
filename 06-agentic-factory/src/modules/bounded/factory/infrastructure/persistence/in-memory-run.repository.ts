@@ -44,6 +44,14 @@ export class InMemoryRunRepository implements RunRepository {
     ).length;
   }
 
+  async startTimesSince(projectId: string, since: Date): Promise<Date[]> {
+    return this.newestFirst(
+      (run) => run.projectId === projectId && Date.parse(run.startedAt) > since.getTime(),
+    )
+      .map((run) => new Date(run.startedAt))
+      .reverse();
+  }
+
   async interruptRunning(reason: string): Promise<number> {
     let count = 0;
     for (const run of this.runs.values()) {

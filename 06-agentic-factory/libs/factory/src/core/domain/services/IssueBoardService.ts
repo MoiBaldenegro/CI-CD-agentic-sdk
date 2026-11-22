@@ -14,6 +14,9 @@ const ISSUE_CACHE_MS = 15_000;
 export class IssueBoardService implements IssueBoardServicePort {
   private readonly cache = new Map<string, { at: number; issues: IssuePrimitives[] }>();
   private readonly labeled = new Set<string>();
+  private readonly inflight = new Map<string, Promise<IssuePrimitives[]>>();
+  /** Sube con cada cambio: invalida las lecturas que ya estaban en camino. */
+  private readonly generation = new Map<string, number>();
 
   constructor(
     private readonly tracker: IssueTracker,
@@ -26,9 +29,26 @@ export class IssueBoardService implements IssueBoardServicePort {
     if (!fresh && cached && this.now() - cached.at < ISSUE_CACHE_MS) {
       return cached.issues;
     }
-    const issues = await this.tracker.listOpen(requireRepository(project));
-    this.cache.set(project.slug, { at: this.now(), issues });
-    return issues;
+    // Peticiones simultáneas (dashboard, bandeja, orquestador) comparten una sola
+    // llamada a GitHub, siempre que haya empezado después del último cambio.
+    const pending = this.inflight.get(project.slug);
+    if (pending) return pending;
+
+    const generation = this.generation.get(project.slug) ?? 0;
+    const request = this.tracker
+      .listOpen(requireRepository(project))
+      .then((issues) => {
+        // Si hubo un cambio mientras tanto, la respuesta puede ser vieja: no se guarda.
+        if ((this.generation.get(project.slug) ?? 0) === generation) {
+          this.cache.set(project.slug, { at: this.now(), issues });
+        }
+        return issues;
+      })
+      .finally(() => {
+        if (this.inflight.get(project.slug) === request) this.inflight.delete(project.slug);
+      });
+    this.inflight.set(project.slug, request);
+    return request;
   }
 
   comments(project: ProjectPrimitives, number: number): Promise<IssueCommentPrimitives[]> {
@@ -87,6 +107,8 @@ export class IssueBoardService implements IssueBoardServicePort {
 
   private changed(project: ProjectPrimitives, data: Record<string, unknown>): void {
     this.cache.delete(project.slug);
+    this.inflight.delete(project.slug);
+    this.generation.set(project.slug, (this.generation.get(project.slug) ?? 0) + 1);
     this.events.emit('issue.updated', project.slug, data);
   }
 }

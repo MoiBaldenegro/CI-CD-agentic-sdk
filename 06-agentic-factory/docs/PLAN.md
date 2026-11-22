@@ -152,6 +152,8 @@ Cada fase deja algo usable; no se pasa a la siguiente sin cumplir su criterio de
    - Sale cuando: 3 proyectos avanzan 24 h seguidas sin choques. Detalle: [fase-6-multi-proyecto.md](fases/fase-6-multi-proyecto.md).
 7. **Fin del desarrollo continuo — ✅ hecha (2026-11-19).** Checklist *production-ready*, paso a `maintenance` y botón de detener o reactivar.
    - Sale cuando: un proyecto en mantenimiento solo corre agentes al llegar un issue nuevo. Detalle: [fase-7-mantenimiento.md](fases/fase-7-mantenimiento.md).
+8. **Operación sin supervisión — 🔜 siguiente sprint.** No perder trabajo de corridas cortadas, acciones "solo humano" impuestas por la fábrica, agente de respaldo cuando Claude está al límite, servidor que se recupera solo y pruebas del dashboard.
+   - Sale cuando: un proyecto nuevo llega a `maintenance` con 0 intervenciones técnicas. Detalle: [fase-8-operacion-sin-supervision.md](fases/fase-8-operacion-sin-supervision.md).
 
 ## Riesgos y guardarraíles
 

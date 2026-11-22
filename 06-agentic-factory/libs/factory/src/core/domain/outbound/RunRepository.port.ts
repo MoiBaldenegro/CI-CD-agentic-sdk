@@ -22,6 +22,8 @@ export interface RunRepository {
   findRunning(): Promise<RunPrimitives[]>;
   hasRunning(projectId: string): Promise<boolean>;
   countStartedSince(projectId: string, since: Date): Promise<number>;
+  /** Inicio de las corridas desde `since`, de la más antigua a la más reciente. */
+  startTimesSince(projectId: string, since: Date): Promise<Date[]>;
   /** Marca como interrumpidas las corridas que quedaron en curso. */
   interruptRunning(reason: string): Promise<number>;
 

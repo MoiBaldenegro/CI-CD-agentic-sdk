@@ -11,7 +11,8 @@ export function renderDashboard(): string {
 <title>Agentic Factory · Planta</title>
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-<link href="https://fonts.googleapis.com/css2?family=IBM+Plex+Mono:wght@400;500&family=IBM+Plex+Sans+Condensed:wght@400;500;600;700&display=swap" rel="stylesheet">
+<!-- Sin bloquear el primer pintado: mientras llegan, se usan las fuentes del sistema. -->
+<link href="https://fonts.googleapis.com/css2?family=IBM+Plex+Mono:wght@400;500&family=IBM+Plex+Sans+Condensed:wght@400;500;600;700&display=swap" rel="stylesheet" media="print" onload="this.media='all'">
 <style>
 /*
   Planta de producción: el operador entra a ver qué línea lo necesita.
@@ -317,7 +318,7 @@ const COLUMNS = [
   ['review', 'Revisión', 'fault'],
   ['blocked', 'Bloqueado', ''],
 ];
-const state = { projects: [], activeRuns: [], pause: null, inbox: [], selected: null, issues: [], runs: [], runId: null, stream: null, secrets: [] };
+const state = { dailyRuns: {}, projects: [], activeRuns: [], pause: null, inbox: [], inboxLoaded: false, issuesLoaded: false, selected: null, issues: [], runs: [], runId: null, stream: null, secrets: [] };
 let key = safeGet('factory.key') || '';
 
 // ── utilidades ─────────────────────────────
@@ -338,6 +339,7 @@ function toast(msg, err) {
   const t = h('div', { class: 'toast' + (err ? ' err' : ''), role: 'status' }, msg);
   document.body.append(t); setTimeout(() => t.remove(), 3500);
 }
+function hhmm(date) { return new Date(date).toLocaleTimeString('es', { hour: '2-digit', minute: '2-digit' }); }
 function ago(date) {
   const s = Math.max(0, (Date.now() - new Date(date).getTime()) / 1000);
   if (s < 60) return \`\${Math.floor(s)}s\`; if (s < 3600) return \`\${Math.floor(s / 60)}m\`;
@@ -369,6 +371,8 @@ function lampOf(project) {
   if (faults) return ['fault', \`Revisión (\${faults})\`];
   if (project.pausedReason) return ['fault', 'Pausada sola'];
   if (!project.autopilot) return ['off', 'Autopilot apagado'];
+  const quota = state.dailyRuns[project.slug];
+  if (quota && quota.freesAt) return ['off', 'Tope diario · vuelve ' + hhmm(quota.freesAt)];
   return ['idle', project.phase === 'maintenance' ? 'En espera' : 'Esperando turno'];
 }
 const PHASE_NAMES = Object.fromEntries([...PHASES.map((p) => [p[0], p[1]]), ['stopped', 'Detenida']]);
@@ -388,10 +392,11 @@ function renderAndon() {
   pause.style.color = state.pause ? 'var(--andon)' : '';
   document.getElementById('m-pause-wrap').title = state.pause || 'La ventana de 5 h de tu suscripción tiene margen';
   const needs = state.inbox.filter((i) => i.status === 'needs-human').length;
-  document.getElementById('m-need').textContent = String(needs);
+  document.getElementById('m-need').textContent = state.inboxLoaded ? String(needs) : '…';
   document.getElementById('cord').classList.toggle('pulled', needs > 0);
   document.getElementById('cord-bulb').className = 'bulb ' + (needs > 0 ? 'help' : 'idle');
-  document.getElementById('welcome').hidden = state.projects.length > 0;
+  const welcome = document.getElementById('welcome'); // desaparece al pintar una línea
+  if (welcome) welcome.hidden = state.projects.length > 0;
 }
 
 function renderLine() {
@@ -429,9 +434,12 @@ function renderLine() {
     }, h('span', { class: 'node' }), h('span', { class: 't' }, title), h('span', { class: 'd' }, desc))),
     h('span', { class: 'stopped-tag' + (project.phase === 'stopped' ? ' on' : '') }, project.phase === 'stopped' ? 'Detenida' : 'Detener'));
 
+  const quota = state.dailyRuns[project.slug];
   const banner = project.pausedReason
     ? h('div', { class: 'banner' }, \`Autopilot pausado por la fábrica: \${project.pausedReason} Enciéndelo cuando lo revises.\`)
-    : null;
+    : quota && quota.freesAt
+      ? h('div', { class: 'banner' }, \`Tope diario alcanzado: \${quota.used} de \${quota.limit} corridas en las últimas 24 h. La siguiente arranca hacia las \${hhmm(quota.freesAt)}; lo que está en cola espera.\`)
+      : null;
 
   main.replaceChildren(head, stations, banner || '', ordersPanel(project), consolePanel(), secretsPanel(project));
   renderAndon();
@@ -453,7 +461,7 @@ function ordersPanel(project) {
   const repo = project.repository ? \`https://github.com/\${project.repository.owner}/\${project.repository.name}/issues/\` : null;
   const cols = COLUMNS.map(([id, title, tone]) => h('div', { class: \`col \${tone}\` },
     h('h3', {}, title, h('span', { class: 'n' }, String(byStatus[id].length))),
-    h('div', { class: 'list' }, byStatus[id].length === 0 ? h('div', { class: 'empty' }, '—') : byStatus[id].map((issue) => ticket(issue, repo)))));
+    h('div', { class: 'list' }, byStatus[id].length === 0 ? h('div', { class: 'empty' }, state.issuesLoaded ? '—' : 'Cargando…') : byStatus[id].map((issue) => ticket(issue, repo)))));
   const add = project.repository ? h('button', { class: 'btn ghost', type: 'button', onclick: () => newIssue(project) }, '+ Orden de trabajo') : null;
   const untriaged = state.issues.filter((i) => !i.status && !i.labels.includes('factory:ignore')).length;
   return h('section', { class: 'panel', id: 'orders-panel' },
@@ -507,6 +515,7 @@ function secretsPanel(project) {
 function renderInbox() {
   const box = document.getElementById('inbox');
   document.getElementById('inbox-count').textContent = String(state.inbox.length);
+  if (!state.inboxLoaded) { box.replaceChildren(h('div', { class: 'empty' }, 'Consultando GitHub…')); return; }
   if (state.inbox.length === 0) { box.replaceChildren(h('div', { class: 'empty' }, 'Nadie te necesita. Las líneas siguen solas.')); return; }
   box.replaceChildren(...state.inbox.map((item) => {
     const ask = h('div', { class: 'ask' }, 'Cargando lo que pide…');
@@ -517,13 +526,25 @@ function renderInbox() {
       h('div', { class: 'title' }, item.title),
       ask, text,
       h('div', { class: 'row' },
-        h('button', { class: 'btn andon-btn', type: 'button', onclick: async (e) => {
-          e.target.disabled = true;
-          try { await api(\`/projects/\${item.project}/issues/\${item.number}/resume\`, { method: 'POST', body: JSON.stringify({ comment: text.value }) }); toast(\`#\${item.number} vuelve a la cola\`); refresh(); }
-          catch (err) { toast(err.message, true); e.target.disabled = false; }
-        } }, item.status === 'needs-human' ? 'Responder y reanudar' : 'Devolver a la cola'),
+        h('button', { class: 'btn andon-btn', type: 'button', title: 'Publica tu respuesta y el mismo issue vuelve a la cola', onclick: (e) => settle(e, item, 'resume', text.value, \`#\${item.number} vuelve a la cola\`) },
+          item.status === 'needs-human' ? 'Responder y reanudar' : 'Devolver a la cola'),
+        h('button', { class: 'btn', type: 'button', title: 'No se hace (o no por ahora): publica tu comentario y cierra el issue', onclick: (e) => settle(e, item, 'close', text.value, \`#\${item.number} cerrado\`) }, 'Cerrar'),
         h('span', { class: 'label' }, item.status === 'needs-human' ? 'te necesita' : item.status === 'review' ? 'revisión' : 'bloqueado')));
   }));
+}
+
+// Reanudar o cerrar desde la bandeja: el issue sale de la bandeja en el acto,
+// sin esperar a que GitHub refleje el cambio.
+async function settle(e, item, action, comment, done) {
+  const buttons = e.target.parentElement.querySelectorAll('button');
+  buttons.forEach((b) => { b.disabled = true; });
+  try {
+    await api(\`/projects/\${item.project}/issues/\${item.number}/\${action}\`, { method: 'POST', body: JSON.stringify({ comment }) });
+    state.inbox = state.inbox.filter((i) => !(i.project === item.project && i.number === item.number));
+    inboxSeq++;
+    renderInbox(); renderAndon(); toast(done);
+    if (item.project === state.selected) loadIssues(true);
+  } catch (err) { toast(err.message, true); buttons.forEach((b) => { b.disabled = false; }); }
 }
 
 async function loadAsk(item, el) {
@@ -586,6 +607,7 @@ function openRun(id) {
   const es = new EventSource(withKey(\`/runs/\${id}/stream\`));
   state.stream = es;
   const onEvent = (msg) => {
+    if (!msg.data) return; // el "error" nativo de EventSource no trae datos
     const ev = JSON.parse(msg.data);
     const atBottom = stick();
     el.append(eventLine(ev));
@@ -613,7 +635,7 @@ function openIdea() { document.getElementById('idea-dialog').showModal(); }
 
 async function select(slug) {
   state.selected = slug; safeSet('factory.selected', slug);
-  state.issues = []; state.runs = []; state.secrets = []; state.runId = null;
+  state.issues = []; state.issuesLoaded = false; state.runs = []; state.secrets = []; state.runId = null;
   if (state.stream) { state.stream.close(); state.stream = null; }
   renderLine();
   await Promise.all([loadIssues(), loadRuns(), loadSecrets()]);
@@ -625,6 +647,7 @@ async function loadIssues(fresh) {
   const project = state.projects.find((p) => p.slug === state.selected);
   if (!project || !project.repository) return;
   try { state.issues = await api(\`/projects/\${project.slug}/issues\${fresh ? '?fresh=1' : ''}\`); } catch { state.issues = []; }
+  state.issuesLoaded = true;
   const panel = document.getElementById('orders-panel');
   if (project.slug === state.selected && panel) panel.replaceWith(ordersPanel(project));
 }
@@ -643,7 +666,7 @@ let inboxSeq = 0;
 async function refresh() {
   try {
     const s = await api('/state');
-    state.projects = s.projects; state.activeRuns = s.activeRuns; state.pause = s.pause;
+    state.projects = s.projects; state.activeRuns = s.activeRuns; state.pause = s.pause; state.dailyRuns = s.dailyRuns || {};
     if (!state.selected || !state.projects.some((p) => p.slug === state.selected)) {
       const saved = safeGet('factory.selected');
       state.selected = state.projects.some((p) => p.slug === saved) ? saved : state.projects[0] && state.projects[0].slug;
@@ -652,7 +675,7 @@ async function refresh() {
     // Las respuestas pueden llegar desordenadas (la bandeja recorre todos los repos):
     // solo cuenta la de la petición más reciente.
     const seq = ++inboxSeq;
-    api('/inbox').then((items) => { if (seq !== inboxSeq) return; state.inbox = items; renderInbox(); renderAndon(); }).catch(() => {});
+    api('/inbox').then((items) => { if (seq !== inboxSeq) return; state.inbox = items; state.inboxLoaded = true; renderInbox(); renderAndon(); }).catch(() => {});
     return s;
   } catch (err) { toast(err.message, true); return null; }
 }

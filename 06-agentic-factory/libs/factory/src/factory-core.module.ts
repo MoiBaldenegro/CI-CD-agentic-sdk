@@ -6,6 +6,7 @@ import { RunApplicationService } from './core/application/services/RunApplicatio
 import { CreateProjectIssueUseCase } from './core/application/use-cases/issues/CreateProjectIssue.use-case.js';
 import { GetIssueCommentsUseCase } from './core/application/use-cases/issues/GetIssueComments.use-case.js';
 import { ListProjectIssuesUseCase } from './core/application/use-cases/issues/ListProjectIssues.use-case.js';
+import { CloseIssueUseCase } from './core/application/use-cases/issues/CloseIssue.use-case.js';
 import { ResumeIssueUseCase } from './core/application/use-cases/issues/ResumeIssue.use-case.js';
 import { ConcludeIssueRunUseCase } from './core/application/use-cases/orchestrator/ConcludeIssueRun.use-case.js';
 import { GetFactoryStateUseCase } from './core/application/use-cases/orchestrator/GetFactoryState.use-case.js';
@@ -165,6 +166,12 @@ function createProviders(): Provider[] {
       (persistence: ProjectPersistenceService, board: IssueBoardService) =>
         new ResumeIssueUseCase(persistence, board),
     ),
+    factory(
+      CloseIssueUseCase,
+      [ProjectPersistenceService, IssueBoardService],
+      (persistence: ProjectPersistenceService, board: IssueBoardService) =>
+        new CloseIssueUseCase(persistence, board),
+    ),
 
     // Corridas
     factory(
@@ -281,6 +288,7 @@ function createProviders(): Provider[] {
         CreateProjectIssueUseCase,
         GetIssueCommentsUseCase,
         ResumeIssueUseCase,
+        CloseIssueUseCase,
       ],
       (...useCases: ConstructorParameters<typeof ProjectApplicationService>) =>
         new ProjectApplicationService(...useCases),

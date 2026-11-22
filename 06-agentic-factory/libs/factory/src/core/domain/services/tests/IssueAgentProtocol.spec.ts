@@ -52,6 +52,7 @@ describe('buildIssuePrompt', () => {
     expect(buildIssuePrompt({ ...discoveryIssue('una app de notas'), number: 1 }, repo)).toContain('DESCUBRIMIENTO');
     expect(buildIssuePrompt({ ...backlogReviewIssue(), number: 2 }, repo)).toContain('PLANIFICADOR');
     expect(buildIssuePrompt({ ...backlogReviewIssue(), number: 2 }, repo)).toContain('para que el trabajo no se pierda');
+    expect(buildIssuePrompt({ ...backlogReviewIssue(), number: 2 }, repo)).toContain('No uses gh ni la API de GitHub');
     expect(buildIssuePrompt({ number: 3, title: 'x', body: '', labels: [] }, repo)).toContain('CONSTRUCTOR');
   });
 });

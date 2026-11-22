@@ -4,3 +4,6 @@ work-directory/*
 !work-directory/.gitkeep
 *.log
 .env
+
+# Copias de la base de la fábrica (pueden contener secretos de proyectos)
+.backups/

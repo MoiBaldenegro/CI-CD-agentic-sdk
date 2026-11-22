@@ -57,6 +57,15 @@ export class TypeOrmRunRepository implements RunRepository {
     return this.runs().count({ where: { projectId, startedAt: MoreThan(since) } });
   }
 
+  async startTimesSince(projectId: string, since: Date): Promise<Date[]> {
+    const rows = await this.runs().find({
+      select: { startedAt: true },
+      where: { projectId, startedAt: MoreThan(since) },
+      order: { startedAt: 'ASC' },
+    });
+    return rows.map((row) => row.startedAt);
+  }
+
   async interruptRunning(reason: string): Promise<number> {
     const result = await this.runs().update(
       { status: 'running' },

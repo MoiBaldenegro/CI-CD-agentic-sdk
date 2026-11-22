@@ -123,6 +123,21 @@ export class ProjectsController {
     );
   }
 
+  /** Bandeja "te necesitan": la persona decide que no se hace; comentario opcional y se cierra. */
+  @Post(':slug/issues/:number/close')
+  @HttpCode(HttpStatus.OK)
+  closeIssue(
+    @Param('slug') slug: string,
+    @Param('number') number: string,
+    @Body() body: ResumeIssueRequest = {},
+  ) {
+    return this.projectApplicationService.closeIssue(
+      slug,
+      issueNumberOf(number),
+      optionalText(body.comment, 'comment'),
+    );
+  }
+
   /** Nombres de los secretos (los valores nunca salen de la máquina). */
   @Get(':slug/secrets')
   secrets(@Param('slug') slug: string) {

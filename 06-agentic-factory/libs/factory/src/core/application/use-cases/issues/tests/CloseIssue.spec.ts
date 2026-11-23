@@ -5,15 +5,25 @@ import type { ProjectPersistenceServicePort } from '../../../../domain/services/
 import { CloseIssueUseCase } from '../CloseIssue.use-case.js';
 
 const project = { id: 'p1', slug: 'demo' } as unknown as ProjectPrimitives;
-const issue: IssuePrimitives = { number: 12, title: 't', body: '', labels: ['factory:needs-human'], createdAt: '' };
+const issue: IssuePrimitives = {
+  number: 12,
+  title: 't',
+  body: '',
+  labels: ['factory:needs-human'],
+  createdAt: '',
+};
 
 function setup(open: IssuePrimitives[]) {
   const calls: string[] = [];
-  const persistence = { getBySlug: async () => project } as unknown as ProjectPersistenceServicePort;
+  const persistence = {
+    getBySlug: async () => project,
+  } as unknown as ProjectPersistenceServicePort;
   const board = {
     openIssues: async () => open,
-    humanComment: async (_p: ProjectPrimitives, n: number, body: string) => void calls.push(`comment #${n}: ${body}`),
-    close: async (_p: ProjectPrimitives, i: IssuePrimitives) => void calls.push(`close #${i.number}`),
+    humanComment: async (_p: ProjectPrimitives, n: number, body: string) =>
+      void calls.push(`comment #${n}: ${body}`),
+    close: async (_p: ProjectPrimitives, i: IssuePrimitives) =>
+      void calls.push(`close #${i.number}`),
   } as unknown as IssueBoardServicePort;
   return { useCase: new CloseIssueUseCase(persistence, board), calls };
 }
@@ -22,7 +32,10 @@ describe('CloseIssueUseCase', () => {
   it('publica el comentario y cierra el issue', async () => {
     const { useCase, calls } = setup([issue]);
 
-    expect(await useCase.execute('demo', 12, '  Se aplaza  ')).toEqual({ number: 12, status: 'closed' });
+    expect(await useCase.execute('demo', 12, '  Se aplaza  ')).toEqual({
+      number: 12,
+      status: 'closed',
+    });
     expect(calls).toEqual(['comment #12: Se aplaza', 'close #12']);
   });
 

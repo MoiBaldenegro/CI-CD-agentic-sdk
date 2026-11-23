@@ -16,7 +16,8 @@ export class InMemoryRunEventStream implements RunEventStream {
   }
 
   push(runId: string, event: StoredRunEvent): void {
-    for (const listener of this.live.get(runId)?.listeners ?? []) listener(event);
+    for (const listener of this.live.get(runId)?.listeners ?? [])
+      listener(event);
   }
 
   close(runId: string): void {

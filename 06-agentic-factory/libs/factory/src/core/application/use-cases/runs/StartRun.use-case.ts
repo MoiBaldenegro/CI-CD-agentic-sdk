@@ -16,7 +16,10 @@ export class StartRunUseCase {
     private readonly runExecutionService: RunExecutionServicePort,
   ) {}
 
-  async execute(slug: string, command: StartRunCommand): Promise<RunPrimitives> {
+  async execute(
+    slug: string,
+    command: StartRunCommand,
+  ): Promise<RunPrimitives> {
     const project = await this.projectPersistenceService.getBySlug(slug);
     const launched = await this.runExecutionService.launch(project, command);
     return launched.run;

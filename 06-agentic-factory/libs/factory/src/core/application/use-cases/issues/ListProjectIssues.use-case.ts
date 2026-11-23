@@ -9,7 +9,10 @@ export interface IssueView extends IssuePrimitives {
 }
 
 export function toIssueView(issue: IssuePrimitives): IssueView {
-  return { ...issue, status: IssueStatus.fromLabels(issue.labels)?.value ?? null };
+  return {
+    ...issue,
+    status: IssueStatus.fromLabels(issue.labels)?.value ?? null,
+  };
 }
 
 export class ListProjectIssuesUseCase {
@@ -20,6 +23,8 @@ export class ListProjectIssuesUseCase {
 
   async execute(slug: string, fresh = false): Promise<IssueView[]> {
     const project = await this.projectPersistenceService.getBySlug(slug);
-    return (await this.issueBoardService.openIssues(project, fresh)).map(toIssueView);
+    return (await this.issueBoardService.openIssues(project, fresh)).map(
+      toIssueView,
+    );
   }
 }

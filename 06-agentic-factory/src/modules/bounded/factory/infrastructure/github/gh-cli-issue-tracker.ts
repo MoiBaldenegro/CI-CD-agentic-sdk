@@ -69,7 +69,8 @@ export class GhCliIssueTracker implements IssueTracker {
   ): Promise<void> {
     const target = status.label;
     const toRemove = issue.labels.filter(
-      (label) => label.startsWith(ISSUE_STATUS_LABEL_PREFIX) && label !== target,
+      (label) =>
+        label.startsWith(ISSUE_STATUS_LABEL_PREFIX) && label !== target,
     );
     await this.gh([
       'issue',
@@ -84,9 +85,21 @@ export class GhCliIssueTracker implements IssueTracker {
   }
 
   /** Comentario de la fábrica (lleva la marca para distinguirlo del humano). */
-  async comment(repo: RepositoryRef, number: number, body: string): Promise<void> {
+  async comment(
+    repo: RepositoryRef,
+    number: number,
+    body: string,
+  ): Promise<void> {
     await this.gh(
-      ['issue', 'comment', String(number), '-R', full(repo), '--body-file', '-'],
+      [
+        'issue',
+        'comment',
+        String(number),
+        '-R',
+        full(repo),
+        '--body-file',
+        '-',
+      ],
       `${body}
 
 ${FACTORY_MARKER}`,
@@ -94,14 +107,29 @@ ${FACTORY_MARKER}`,
   }
 
   /** Comentario de una persona (desde el dashboard): sin la marca. */
-  async humanComment(repo: RepositoryRef, number: number, body: string): Promise<void> {
+  async humanComment(
+    repo: RepositoryRef,
+    number: number,
+    body: string,
+  ): Promise<void> {
     await this.gh(
-      ['issue', 'comment', String(number), '-R', full(repo), '--body-file', '-'],
+      [
+        'issue',
+        'comment',
+        String(number),
+        '-R',
+        full(repo),
+        '--body-file',
+        '-',
+      ],
       body,
     );
   }
 
-  async comments(repo: RepositoryRef, number: number): Promise<IssueCommentPrimitives[]> {
+  async comments(
+    repo: RepositoryRef,
+    number: number,
+  ): Promise<IssueCommentPrimitives[]> {
     const output = await this.gh([
       'issue',
       'view',
@@ -112,7 +140,11 @@ ${FACTORY_MARKER}`,
       'comments',
     ]);
     const raw = JSON.parse(output || '{}') as {
-      comments?: Array<{ author?: { login?: string }; body: string; createdAt: string }>;
+      comments?: Array<{
+        author?: { login?: string };
+        body: string;
+        createdAt: string;
+      }>;
     };
     return (raw.comments ?? []).map((comment) => ({
       author: comment.author?.login ?? 'desconocido',
@@ -122,7 +154,10 @@ ${FACTORY_MARKER}`,
     }));
   }
 
-  async close(repo: RepositoryRef, issue: Pick<IssuePrimitives, 'number' | 'labels'>): Promise<void> {
+  async close(
+    repo: RepositoryRef,
+    issue: Pick<IssuePrimitives, 'number' | 'labels'>,
+  ): Promise<void> {
     const factoryLabels = issue.labels.filter((label) =>
       label.startsWith(ISSUE_STATUS_LABEL_PREFIX),
     );
@@ -148,7 +183,10 @@ ${FACTORY_MARKER}`,
   }
 
   /** Crea un issue y devuelve su número. */
-  async create(repo: RepositoryRef, issue: NewIssuePrimitives): Promise<number> {
+  async create(
+    repo: RepositoryRef,
+    issue: NewIssuePrimitives,
+  ): Promise<number> {
     const output = await this.gh(
       [
         'issue',
@@ -165,7 +203,9 @@ ${FACTORY_MARKER}`,
     );
     const number = Number(/\/issues\/(\d+)/.exec(output)?.[1]);
     if (!Number.isInteger(number)) {
-      throw new Error(`gh issue create no devolvió la URL del issue: ${output}`);
+      throw new Error(
+        `gh issue create no devolvió la URL del issue: ${output}`,
+      );
     }
     return number;
   }

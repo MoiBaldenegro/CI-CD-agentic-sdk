@@ -65,7 +65,10 @@ export interface AutopilotRequest {
 export function optionalText(value: unknown, field: string): string | null {
   if (value === undefined || value === null || value === '') return null;
   if (typeof value !== 'string') {
-    throw new DomainValidationError('REQUEST_FIELD_INVALID', `${field} must be text`);
+    throw new DomainValidationError(
+      'REQUEST_FIELD_INVALID',
+      `${field} must be text`,
+    );
   }
   return value.trim() || null;
 }
@@ -73,15 +76,24 @@ export function optionalText(value: unknown, field: string): string | null {
 export function requiredText(value: unknown, field: string): string {
   const text = optionalText(value, field);
   if (text === null) {
-    throw new DomainValidationError('REQUEST_FIELD_REQUIRED', `${field} is required`);
+    throw new DomainValidationError(
+      'REQUEST_FIELD_REQUIRED',
+      `${field} is required`,
+    );
   }
   return text;
 }
 
-export function optionalBoolean(value: unknown, field: string): boolean | undefined {
+export function optionalBoolean(
+  value: unknown,
+  field: string,
+): boolean | undefined {
   if (value === undefined) return undefined;
   if (typeof value !== 'boolean') {
-    throw new DomainValidationError('REQUEST_FIELD_INVALID', `${field} must be true or false`);
+    throw new DomainValidationError(
+      'REQUEST_FIELD_INVALID',
+      `${field} must be true or false`,
+    );
   }
   return value;
 }
@@ -113,7 +125,10 @@ export function priorityOf(value: unknown): IssuePriority {
 export function issueNumberOf(value: string): number {
   const number = Number(value);
   if (!Number.isInteger(number) || number <= 0) {
-    throw new DomainValidationError('ISSUE_NUMBER_INVALID', 'Invalid issue number');
+    throw new DomainValidationError(
+      'ISSUE_NUMBER_INVALID',
+      'Invalid issue number',
+    );
   }
   return number;
 }

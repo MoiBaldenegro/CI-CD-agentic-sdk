@@ -1,5 +1,6 @@
 import { DynamicModule, Module } from '@nestjs/common';
 import { FactoryController } from './controllers/factory.controller';
+import { OpenApiController } from './controllers/openapi.controller';
 import { ProjectsController } from './controllers/projects.controller';
 import { RunsController } from './controllers/runs.controller';
 import { CoreModule } from './core/core.module';
@@ -11,7 +12,12 @@ export class FactoryModule {
     return {
       module: FactoryModule,
       imports: [CoreModule.register()],
-      controllers: [FactoryController, ProjectsController, RunsController],
+      controllers: [
+        FactoryController,
+        OpenApiController,
+        ProjectsController,
+        RunsController,
+      ],
       providers: [OrchestratorScheduler],
     };
   }

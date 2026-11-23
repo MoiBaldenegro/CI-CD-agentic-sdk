@@ -12,11 +12,18 @@ const HOUR = 60 * 60 * 1_000;
 function stateWith(starts: Date[], limit: number) {
   const project = { id: 'p1', slug: 'demo' } as unknown as ProjectPrimitives;
   const useCase = new GetFactoryStateUseCase(
-    { findAll: async () => [project] } as unknown as ProjectPersistenceServicePort,
-    { findRunning: async () => [], startTimesSince: async () => starts } as unknown as RunRepository,
+    {
+      findAll: async () => [project],
+    } as unknown as ProjectPersistenceServicePort,
+    {
+      findRunning: async () => [],
+      startTimesSince: async () => starts,
+    } as unknown as RunRepository,
     { execute: async () => null } as unknown as GetRateLimitPauseUseCase,
     { latest: () => [] } as unknown as FactoryEventPublisher,
-    { orchestrator: { maxRunsPerProjectPerDay: limit } } as unknown as FactorySettings,
+    {
+      orchestrator: { maxRunsPerProjectPerDay: limit },
+    } as unknown as FactorySettings,
     () => NOW,
   );
   return useCase.execute();

@@ -20,11 +20,21 @@ export class InMemoryRunRepository implements RunRepository {
     return run ? structuredClone(run) : null;
   }
 
-  async findByProject(projectId: string, take: number): Promise<RunPrimitives[]> {
-    return this.newestFirst((run) => run.projectId === projectId).slice(0, take);
+  async findByProject(
+    projectId: string,
+    take: number,
+  ): Promise<RunPrimitives[]> {
+    return this.newestFirst((run) => run.projectId === projectId).slice(
+      0,
+      take,
+    );
   }
 
-  async findByIssue(projectId: string, issueNumber: number, take: number): Promise<RunPrimitives[]> {
+  async findByIssue(
+    projectId: string,
+    issueNumber: number,
+    take: number,
+  ): Promise<RunPrimitives[]> {
     return this.newestFirst(
       (run) => run.projectId === projectId && run.issueNumber === issueNumber,
     ).slice(0, take);
@@ -35,18 +45,26 @@ export class InMemoryRunRepository implements RunRepository {
   }
 
   async hasRunning(projectId: string): Promise<boolean> {
-    return this.newestFirst((run) => run.projectId === projectId && run.status === 'running').length > 0;
+    return (
+      this.newestFirst(
+        (run) => run.projectId === projectId && run.status === 'running',
+      ).length > 0
+    );
   }
 
   async countStartedSince(projectId: string, since: Date): Promise<number> {
     return this.newestFirst(
-      (run) => run.projectId === projectId && Date.parse(run.startedAt) > since.getTime(),
+      (run) =>
+        run.projectId === projectId &&
+        Date.parse(run.startedAt) > since.getTime(),
     ).length;
   }
 
   async startTimesSince(projectId: string, since: Date): Promise<Date[]> {
     return this.newestFirst(
-      (run) => run.projectId === projectId && Date.parse(run.startedAt) > since.getTime(),
+      (run) =>
+        run.projectId === projectId &&
+        Date.parse(run.startedAt) > since.getTime(),
     )
       .map((run) => new Date(run.startedAt))
       .reverse();
@@ -73,7 +91,11 @@ export class InMemoryRunRepository implements RunRepository {
     this.events.set(runId, events);
   }
 
-  async eventsAfter(runId: string, afterSeq: number, take: number): Promise<StoredRunEvent[]> {
+  async eventsAfter(
+    runId: string,
+    afterSeq: number,
+    take: number,
+  ): Promise<StoredRunEvent[]> {
     return (this.events.get(runId) ?? [])
       .filter((event) => event.seq > afterSeq)
       .slice(0, take)
@@ -81,7 +103,9 @@ export class InMemoryRunRepository implements RunRepository {
   }
 
   async latestAgentUnavailable(agent: string): Promise<string | null> {
-    const [latest] = this.newestFirst((run) => run.agent === agent && run.outcome === 'agent-unavailable');
+    const [latest] = this.newestFirst(
+      (run) => run.agent === agent && run.outcome === 'agent-unavailable',
+    );
     return latest?.finishedAt ?? null;
   }
 
@@ -90,11 +114,16 @@ export class InMemoryRunRepository implements RunRepository {
       .flat()
       .filter(
         (event) =>
-          event.kind === 'rate_limit' && (event.payload.window ?? 'unknown') !== 'unknown',
+          event.kind === 'rate_limit' &&
+          (event.payload.window ?? 'unknown') !== 'unknown',
       )
       .sort((a, b) => b.createdAt.localeCompare(a.createdAt));
     const payload = all[0]?.payload as
-      | { utilization?: number | null; resetsAt?: number | null; status?: string }
+      | {
+          utilization?: number | null;
+          resetsAt?: number | null;
+          status?: string;
+        }
       | undefined;
     return payload
       ? {
@@ -105,7 +134,9 @@ export class InMemoryRunRepository implements RunRepository {
       : null;
   }
 
-  private newestFirst(predicate: (run: RunPrimitives) => boolean): RunPrimitives[] {
+  private newestFirst(
+    predicate: (run: RunPrimitives) => boolean,
+  ): RunPrimitives[] {
     return [...this.runs.values()]
       .filter(predicate)
       .sort((a, b) => b.startedAt.localeCompare(a.startedAt))

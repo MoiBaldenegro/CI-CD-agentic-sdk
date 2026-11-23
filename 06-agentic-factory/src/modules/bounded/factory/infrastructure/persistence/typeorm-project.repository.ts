@@ -22,7 +22,9 @@ export class TypeOrmProjectRepository implements ProjectRepository {
   }
 
   async findAll(): Promise<ProjectPrimitives[]> {
-    const entities = await this.repository().find({ order: { createdAt: 'DESC' } });
+    const entities = await this.repository().find({
+      order: { createdAt: 'DESC' },
+    });
     return entities.map((entity) => this.toPrimitives(entity));
   }
 
@@ -47,7 +49,9 @@ export class TypeOrmProjectRepository implements ProjectRepository {
       directory: project.directory,
       repoOwner: repo?.owner ?? null,
       repoName: repo?.name ?? null,
-      repoUrl: repo ? `https://github.com/${repo.owner}/${repo.name}.git` : null,
+      repoUrl: repo
+        ? `https://github.com/${repo.owner}/${repo.name}.git`
+        : null,
       baseBranch: repo?.baseBranch ?? 'main',
       autopilot: project.autopilot,
       agent: project.agent,
@@ -65,7 +69,11 @@ export class TypeOrmProjectRepository implements ProjectRepository {
       directory: entity.directory,
       repository:
         entity.repoOwner && entity.repoName
-          ? { owner: entity.repoOwner, name: entity.repoName, baseBranch: entity.baseBranch }
+          ? {
+              owner: entity.repoOwner,
+              name: entity.repoName,
+              baseBranch: entity.baseBranch,
+            }
           : null,
       autopilot: entity.autopilot,
       agent: entity.agent,

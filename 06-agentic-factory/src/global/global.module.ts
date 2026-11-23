@@ -7,7 +7,9 @@ import { resolvePersistenceDriver } from './persistence.config';
 @Module({})
 export class GlobalModule {
   static register(): DynamicModule {
-    const imports: DynamicModule['imports'] = [ConfigModule.forRoot({ isGlobal: true })];
+    const imports: DynamicModule['imports'] = [
+      ConfigModule.forRoot({ isGlobal: true }),
+    ];
 
     if (resolvePersistenceDriver() === 'postgres') {
       imports.push(DatabaseModule.register());

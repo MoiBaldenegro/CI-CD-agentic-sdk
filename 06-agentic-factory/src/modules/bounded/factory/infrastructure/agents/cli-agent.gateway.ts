@@ -7,9 +7,15 @@ import {
   type AgentSessionRequest,
 } from 'lib/factory';
 import type { CliAgentConfig } from '../../../../../global/agent.config';
-import { ClaudeCodeCliAgentAdapter, resolveClaudeBin } from './ClaudeCodeCliAgentAdapter';
+import {
+  ClaudeCodeCliAgentAdapter,
+  resolveClaudeBin,
+} from './ClaudeCodeCliAgentAdapter';
 import type { CliAgentRunner } from './cli-agent.runner';
-import { OpenCodeCliAgentAdapter, resolveOpenCodeBin } from './OpenCodeCliAgentAdapter';
+import {
+  OpenCodeCliAgentAdapter,
+  resolveOpenCodeBin,
+} from './OpenCodeCliAgentAdapter';
 
 /** Elige el CLI (Claude Code u OpenCode) de cada sesión. */
 export class CliAgentGateway implements AgentGateway {

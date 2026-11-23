@@ -33,7 +33,10 @@ export class RunsController {
   }
 
   @Get(':id/events')
-  events(@Param('id', ParseUUIDPipe) id: string, @Query('after') after?: string) {
+  events(
+    @Param('id', ParseUUIDPipe) id: string,
+    @Query('after') after?: string,
+  ) {
     return this.runApplicationService.runEvents(id, seqOf(after));
   }
 
@@ -48,7 +51,10 @@ export class RunsController {
    * y luego los nuevos en vivo hasta que la corrida termina.
    */
   @Sse(':id/stream')
-  stream(@Param('id', ParseUUIDPipe) id: string, @Query('after') after?: string): Observable<MessageEvent> {
+  stream(
+    @Param('id', ParseUUIDPipe) id: string,
+    @Query('after') after?: string,
+  ): Observable<MessageEvent> {
     const start = seqOf(after);
 
     return new Observable<StoredRunEvent>((subscriber) => {
@@ -87,6 +93,12 @@ export class RunsController {
         .catch((error: unknown) => subscriber.error(error));
 
       return () => unsubscribe?.();
-    }).pipe(map((event) => ({ id: String(event.seq), type: event.kind, data: event })));
+    }).pipe(
+      map((event) => ({
+        id: String(event.seq),
+        type: event.kind,
+        data: event,
+      })),
+    );
   }
 }

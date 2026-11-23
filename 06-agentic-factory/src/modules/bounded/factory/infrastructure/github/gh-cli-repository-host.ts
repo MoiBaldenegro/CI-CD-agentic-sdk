@@ -26,7 +26,9 @@ export class GhCliRepositoryHost implements RepositoryHost {
     if (configured) return configured;
     if (this.ownerCache === null) {
       this.ownerCache = (
-        await run(ghExecutable(), ['api', 'user', '-q', '.login']).catch(() => '')
+        await run(ghExecutable(), ['api', 'user', '-q', '.login']).catch(
+          () => '',
+        )
       ).trim();
     }
     return this.ownerCache;
@@ -70,7 +72,8 @@ export class GhCliRepositoryHost implements RepositoryHost {
       options.description.slice(0, 350),
     ]);
     return {
-      url: output.trim().split(/\r?\n/).pop() || `https://github.com/${fullName}`,
+      url:
+        output.trim().split(/\r?\n/).pop() || `https://github.com/${fullName}`,
       created: true,
     };
   }
@@ -136,14 +139,21 @@ export class GhCliRepositoryHost implements RepositoryHost {
 
     const head = await this.headSha(directory);
     if (head === null) {
-      return { commitSha: null, changed: false, foreignAuthors: [], secrets: [] };
+      return {
+        commitSha: null,
+        changed: false,
+        foreignAuthors: [],
+        secrets: [],
+      };
     }
 
     const current = (
       await this.git(directory, ['rev-parse', '--abbrev-ref', 'HEAD'])
     ).trim();
     if (current !== baseBranch) {
-      this.logger.warn(`El agente dejó la rama ${current}; se integra a ${baseBranch}`);
+      this.logger.warn(
+        `El agente dejó la rama ${current}; se integra a ${baseBranch}`,
+      );
       const baseExists = await this.git(directory, [
         'rev-parse',
         '--verify',
@@ -163,7 +173,12 @@ export class GhCliRepositoryHost implements RepositoryHost {
     const changed = commitSha !== startSha;
 
     if (!changed) {
-      return { commitSha: null, changed: false, foreignAuthors: [], secrets: [] };
+      return {
+        commitSha: null,
+        changed: false,
+        foreignAuthors: [],
+        secrets: [],
+      };
     }
 
     // Escaneo de secretos antes de publicar: si hay, no se hace push

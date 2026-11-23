@@ -1,6 +1,9 @@
 import { Logger } from '@nestjs/common';
 import type { IssuePrimitives } from '../../../domain/Issue.entity.js';
-import { requireRepository, type ProjectPrimitives } from '../../../domain/Project.entity.js';
+import {
+  requireRepository,
+  type ProjectPrimitives,
+} from '../../../domain/Project.entity.js';
 import type { FactoryEventPublisher } from '../../../domain/outbound/FactoryEventPublisher.port.js';
 import type { RunRepository } from '../../../domain/outbound/RunRepository.port.js';
 import type { IssueBoardServicePort } from '../../../domain/services/contracts/IssueBoardService.port.js';
@@ -15,7 +18,10 @@ import {
   untriaged,
 } from '../../../domain/services/IssueBacklogProtocol.js';
 import { IssueRole } from '../../../domain/value-objects/issue/IssueRole.vo.js';
-import { ISSUE_STATUS_LABEL_PREFIX, IssueStatus } from '../../../domain/value-objects/issue/IssueStatus.vo.js';
+import {
+  ISSUE_STATUS_LABEL_PREFIX,
+  IssueStatus,
+} from '../../../domain/value-objects/issue/IssueStatus.vo.js';
 import { ProjectPhase } from '../../../domain/value-objects/project/ProjectPhase.vo.js';
 import type { FactorySettings } from '../../FactorySettings.js';
 import type { ConcludeIssueRunUseCase } from './ConcludeIssueRun.use-case.js';
@@ -75,13 +81,22 @@ export class RunOrchestratorTickUseCase {
       this.announcePause(pause);
 
       for (const project of await this.fairOrder()) {
-        if (project.repository === null || ProjectPhase.from(project.phase).isStopped()) continue;
+        if (
+          project.repository === null ||
+          ProjectPhase.from(project.phase).isStopped()
+        )
+          continue;
         try {
           actions.push(...(await this.tickProject(project, pause)));
         } catch (error: unknown) {
-          const message = error instanceof Error ? error.message : String(error);
+          const message =
+            error instanceof Error ? error.message : String(error);
           this.logger.error(`Proyecto ${project.slug}: ${message}`);
-          actions.push({ project: project.slug, action: 'skipped', detail: message.slice(0, 300) });
+          actions.push({
+            project: project.slug,
+            action: 'skipped',
+            detail: message.slice(0, 300),
+          });
         }
       }
     } finally {
@@ -98,10 +113,15 @@ export class RunOrchestratorTickUseCase {
       const [last] = await this.runRepository.findByProject(project.id, 1);
       lastRun.set(project.id, last ? Date.parse(last.startedAt) : 0);
     }
-    return projects.sort((a, b) => (lastRun.get(a.id) ?? 0) - (lastRun.get(b.id) ?? 0));
+    return projects.sort(
+      (a, b) => (lastRun.get(a.id) ?? 0) - (lastRun.get(b.id) ?? 0),
+    );
   }
 
-  private async tickProject(project: ProjectPrimitives, pause: string | null): Promise<TickAction[]> {
+  private async tickProject(
+    project: ProjectPrimitives,
+    pause: string | null,
+  ): Promise<TickAction[]> {
     const actions: TickAction[] = [];
     const action = (kind: TickAction['action'], detail: string) =>
       actions.push({ project: project.slug, action: kind, detail });
@@ -114,7 +134,9 @@ export class RunOrchestratorTickUseCase {
 
     if (!this.recovered.has(project.id) && !busy) {
       // Issues que quedaron in-progress de un arranque anterior.
-      for (const issue of open.filter((i) => IssueStatus.fromLabels(i.labels)?.value === 'in-progress')) {
+      for (const issue of open.filter(
+        (i) => IssueStatus.fromLabels(i.labels)?.value === 'in-progress',
+      )) {
         await this.issueBoardService.transition(
           project,
           issue,
@@ -128,8 +150,14 @@ export class RunOrchestratorTickUseCase {
     }
 
     // Pausa humana: el humano respondió en el issue → vuelve a la cola.
-    for (const issue of open.filter((i) => IssueStatus.fromLabels(i.labels)?.value === 'needs-human')) {
-      if (humanAnswered(await this.issueBoardService.comments(project, issue.number))) {
+    for (const issue of open.filter(
+      (i) => IssueStatus.fromLabels(i.labels)?.value === 'needs-human',
+    )) {
+      if (
+        humanAnswered(
+          await this.issueBoardService.comments(project, issue.number),
+        )
+      ) {
         await this.issueBoardService.transition(
           project,
           issue,
@@ -178,8 +206,14 @@ export class RunOrchestratorTickUseCase {
     const issue = pickNextIssue(open);
     if (!issue) {
       // Backlog vacío en building: despierta al planificador (una vez).
-      if (ProjectPhase.from(project.phase).generatesWork() && activeIssues(open).length === 0) {
-        const number = await this.issueBoardService.create(project, backlogReviewIssue());
+      if (
+        ProjectPhase.from(project.phase).generatesWork() &&
+        activeIssues(open).length === 0
+      ) {
+        const number = await this.issueBoardService.create(
+          project,
+          backlogReviewIssue(),
+        );
         action('planned', `#${number} revisión del backlog`);
       }
       return actions;
@@ -195,7 +229,8 @@ export class RunOrchestratorTickUseCase {
     busy: boolean,
     pause: string | null,
   ): Promise<string | null> {
-    const { maxConcurrent, maxRunsPerProjectPerDay, agentCooldownMs } = this.settings.orchestrator;
+    const { maxConcurrent, maxRunsPerProjectPerDay, agentCooldownMs } =
+      this.settings.orchestrator;
     if (busy) return '';
     if (this.runExecutionService.activeCount() >= maxConcurrent) {
       return 'tope de corridas simultáneas';
@@ -204,13 +239,20 @@ export class RunOrchestratorTickUseCase {
     if (pause && agent.usesClaudeSubscription()) {
       return pause;
     }
-    const unavailableAt = await this.runRepository.latestAgentUnavailable(agent.value);
-    const retryAt = unavailableAt ? Date.parse(unavailableAt) + agentCooldownMs : 0;
+    const unavailableAt = await this.runRepository.latestAgentUnavailable(
+      agent.value,
+    );
+    const retryAt = unavailableAt
+      ? Date.parse(unavailableAt) + agentCooldownMs
+      : 0;
     if (retryAt > Date.now()) {
       return `${agent.value} no respondió; se reintenta después de ${new Date(retryAt).toISOString()}`;
     }
     const since = new Date(Date.now() - DAY_MS);
-    if ((await this.runRepository.countStartedSince(project.id, since)) >= maxRunsPerProjectPerDay) {
+    if (
+      (await this.runRepository.countStartedSince(project.id, since)) >=
+      maxRunsPerProjectPerDay
+    ) {
       return 'tope de corridas del día';
     }
     return null;
@@ -224,16 +266,25 @@ export class RunOrchestratorTickUseCase {
     const repo = requireRepository(project);
     const role = IssueRole.fromLabels(issue.labels);
 
-    await this.issueBoardService.setStatus(project, issue, IssueStatus.inProgress());
+    await this.issueBoardService.setStatus(
+      project,
+      issue,
+      IssueStatus.inProgress(),
+    );
     const working: IssuePrimitives = {
       ...issue,
       labels: [
-        ...issue.labels.filter((label) => !label.startsWith(ISSUE_STATUS_LABEL_PREFIX)),
+        ...issue.labels.filter(
+          (label) => !label.startsWith(ISSUE_STATUS_LABEL_PREFIX),
+        ),
         IssueStatus.inProgress().label,
       ],
     };
 
-    const comments = await this.issueBoardService.comments(project, issue.number);
+    const comments = await this.issueBoardService.comments(
+      project,
+      issue.number,
+    );
     const launched = await this.runExecutionService.launch(project, {
       prompt: buildIssuePrompt(issue, repo, open, comments),
       issueNumber: issue.number,
@@ -249,9 +300,13 @@ export class RunOrchestratorTickUseCase {
     );
 
     void launched.finished
-      .then((report) => this.concludeIssueRun.execute(project.slug, working, report))
+      .then((report) =>
+        this.concludeIssueRun.execute(project.slug, working, report),
+      )
       .catch((error: unknown) =>
-        this.logger.error(`No se pudo cerrar #${issue.number} de ${project.slug}: ${String(error)}`),
+        this.logger.error(
+          `No se pudo cerrar #${issue.number} de ${project.slug}: ${String(error)}`,
+        ),
       );
 
     return `#${issue.number} (${role.value}) → ${launched.run.id}`;

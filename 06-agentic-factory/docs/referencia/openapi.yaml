@@ -1,0 +1,1044 @@
+openapi: 3.0.3
+info:
+  title: Agentic Factory API
+  version: 0.1.0
+  description: |
+    API de la fábrica agéntica. Si `API_KEY` está definida, todas las rutas
+    salvo `GET /` requieren el header `x-api-key`. Los endpoints SSE aceptan
+    además `?key=` porque `EventSource` no permite headers.
+servers:
+  - url: http://127.0.0.1:3010
+    description: Instancia local por defecto
+tags:
+  - name: Factory
+  - name: Projects
+  - name: Issues
+  - name: Secrets
+  - name: Runs
+security:
+  - ApiKeyHeader: []
+  - ApiKeyQuery: []
+paths:
+  /docs:
+    get:
+      tags: [Factory]
+      summary: Referencia interactiva Scalar
+      security: []
+      responses:
+        '200':
+          description: HTML con la referencia interactiva de la API
+          content:
+            text/html:
+              schema:
+                type: string
+  /openapi.yaml:
+    get:
+      tags: [Factory]
+      summary: Contrato OpenAPI en YAML
+      security: []
+      responses:
+        '200':
+          description: Documento OpenAPI en YAML
+          content:
+            application/yaml:
+              schema:
+                type: object
+  /openapi.json:
+    get:
+      tags: [Factory]
+      summary: Contrato OpenAPI en JSON
+      security: []
+      responses:
+        '200':
+          description: Documento OpenAPI en JSON
+          content:
+            application/json:
+              schema:
+                type: object
+  /:
+    get:
+      tags: [Factory]
+      summary: Dashboard HTML (público)
+      security: []
+      responses:
+        '200':
+          description: HTML del dashboard
+          content:
+            text/html:
+              schema:
+                type: string
+  /state:
+    get:
+      tags: [Factory]
+      summary: Estado global de la fábrica
+      responses:
+        '200':
+          description: Estado global
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/FactoryState'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+  /inbox:
+    get:
+      tags: [Factory]
+      summary: Issues que necesitan a una persona
+      responses:
+        '200':
+          description: Lista de issues en needs-human, review o blocked
+          content:
+            application/json:
+              schema:
+                type: array
+                items:
+                  $ref: '#/components/schemas/InboxItem'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+  /events:
+    get:
+      tags: [Factory]
+      summary: Eventos globales de la fábrica (SSE)
+      responses:
+        '200':
+          description: 'Stream de eventos; cada mensaje usa `event: <tipo>`.'
+          content:
+            text/event-stream:
+              schema:
+                type: string
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+  /orchestrator:
+    get:
+      tags: [Factory]
+      summary: Configuración efectiva y pausa por cuota
+      responses:
+        '200':
+          description: Configuración del orquestador
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/OrchestratorInfo'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+  /orchestrator/tick:
+    post:
+      tags: [Factory]
+      summary: Fuerza un tick del orquestador
+      responses:
+        '200':
+          description: Acciones realizadas por el tick; `[]` si ya había uno en curso
+          content:
+            application/json:
+              schema:
+                type: array
+                items:
+                  $ref: '#/components/schemas/TickAction'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+  /projects:
+    get:
+      tags: [Projects]
+      summary: Lista proyectos
+      responses:
+        '200':
+          description: Proyectos
+          content:
+            application/json:
+              schema:
+                type: array
+                items:
+                  $ref: '#/components/schemas/Project'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+    post:
+      tags: [Projects]
+      summary: Crea o adopta un proyecto
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/CreateProjectRequest'
+      responses:
+        '201':
+          description: Proyecto creado
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Project'
+        '400':
+          $ref: '#/components/responses/BadRequest'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '409':
+          $ref: '#/components/responses/Conflict'
+  /projects/from-idea:
+    post:
+      tags: [Projects]
+      summary: Crea un proyecto desde una idea
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/CreateProjectFromIdeaRequest'
+      responses:
+        '201':
+          description: Proyecto e issue inicial
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/CreateProjectFromIdeaResponse'
+        '400':
+          $ref: '#/components/responses/BadRequest'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+  /projects/{slug}:
+    parameters:
+      - $ref: '#/components/parameters/Slug'
+    get:
+      tags: [Projects]
+      summary: Detalle de un proyecto
+      responses:
+        '200':
+          description: Proyecto
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Project'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '404':
+          $ref: '#/components/responses/NotFound'
+    patch:
+      tags: [Projects]
+      summary: Cambia autopilot, agente o fase
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/UpdateProjectRequest'
+      responses:
+        '200':
+          description: Proyecto actualizado
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Project'
+        '400':
+          $ref: '#/components/responses/BadRequest'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '404':
+          $ref: '#/components/responses/NotFound'
+        '409':
+          $ref: '#/components/responses/Conflict'
+  /projects/{slug}/autopilot:
+    parameters:
+      - $ref: '#/components/parameters/Slug'
+    post:
+      tags: [Projects]
+      summary: Enciende o apaga el autopilot
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/AutopilotRequest'
+      responses:
+        '200':
+          description: Proyecto actualizado
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Project'
+        '400':
+          $ref: '#/components/responses/BadRequest'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '404':
+          $ref: '#/components/responses/NotFound'
+        '409':
+          $ref: '#/components/responses/Conflict'
+  /projects/{slug}/issues:
+    parameters:
+      - $ref: '#/components/parameters/Slug'
+    get:
+      tags: [Issues]
+      summary: Issues abiertos del proyecto
+      parameters:
+        - name: fresh
+          in: query
+          required: false
+          description: '`1` evita la caché de 15 s.'
+          schema:
+            type: string
+            enum: ['1']
+      responses:
+        '200':
+          description: Issues abiertos
+          content:
+            application/json:
+              schema:
+                type: array
+                items:
+                  $ref: '#/components/schemas/Issue'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '404':
+          $ref: '#/components/responses/NotFound'
+    post:
+      tags: [Issues]
+      summary: Crea un issue listo para la fábrica
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/CreateIssueRequest'
+      responses:
+        '201':
+          description: Número del issue creado
+          content:
+            application/json:
+              schema:
+                type: object
+                required: [number]
+                properties:
+                  number:
+                    type: integer
+        '400':
+          $ref: '#/components/responses/BadRequest'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '404':
+          $ref: '#/components/responses/NotFound'
+  /projects/{slug}/issues/{number}/comments:
+    parameters:
+      - $ref: '#/components/parameters/Slug'
+      - $ref: '#/components/parameters/IssueNumber'
+    get:
+      tags: [Issues]
+      summary: Comentarios de un issue
+      responses:
+        '200':
+          description: Comentarios
+          content:
+            application/json:
+              schema:
+                type: array
+                items:
+                  $ref: '#/components/schemas/IssueComment'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '404':
+          $ref: '#/components/responses/NotFound'
+  /projects/{slug}/issues/{number}/resume:
+    parameters:
+      - $ref: '#/components/parameters/Slug'
+      - $ref: '#/components/parameters/IssueNumber'
+    post:
+      tags: [Issues]
+      summary: Responde y devuelve el issue a ready
+      requestBody:
+        required: false
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/ResumeIssueRequest'
+      responses:
+        '200':
+          description: Issue devuelto a la cola
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/IssueStatusResponse'
+        '400':
+          $ref: '#/components/responses/BadRequest'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '404':
+          $ref: '#/components/responses/NotFound'
+  /projects/{slug}/issues/{number}/close:
+    parameters:
+      - $ref: '#/components/parameters/Slug'
+      - $ref: '#/components/parameters/IssueNumber'
+    post:
+      tags: [Issues]
+      summary: Comenta y cierra el issue
+      requestBody:
+        required: false
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/ResumeIssueRequest'
+      responses:
+        '200':
+          description: Issue cerrado
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/IssueStatusResponse'
+        '400':
+          $ref: '#/components/responses/BadRequest'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '404':
+          $ref: '#/components/responses/NotFound'
+  /projects/{slug}/secrets:
+    parameters:
+      - $ref: '#/components/parameters/Slug'
+    get:
+      tags: [Secrets]
+      summary: Nombres de los secretos del proyecto
+      responses:
+        '200':
+          description: Nombres (nunca valores)
+          content:
+            application/json:
+              schema:
+                type: array
+                items:
+                  type: string
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '404':
+          $ref: '#/components/responses/NotFound'
+  /projects/{slug}/secrets/{name}:
+    parameters:
+      - $ref: '#/components/parameters/Slug'
+      - name: name
+        in: path
+        required: true
+        description: 'Nombre con formato `[A-Z_][A-Z0-9_]*`.'
+        schema:
+          type: string
+          pattern: '^[A-Z_][A-Z0-9_]*$'
+    put:
+      tags: [Secrets]
+      summary: Crea, actualiza o borra un secreto
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/SetSecretRequest'
+      responses:
+        '200':
+          description: Nombres actualizados
+          content:
+            application/json:
+              schema:
+                type: array
+                items:
+                  type: string
+        '400':
+          $ref: '#/components/responses/BadRequest'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '404':
+          $ref: '#/components/responses/NotFound'
+  /projects/{slug}/runs:
+    parameters:
+      - $ref: '#/components/parameters/Slug'
+    get:
+      tags: [Runs]
+      summary: Corridas del proyecto
+      responses:
+        '200':
+          description: Corridas
+          content:
+            application/json:
+              schema:
+                type: array
+                items:
+                  $ref: '#/components/schemas/Run'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '404':
+          $ref: '#/components/responses/NotFound'
+    post:
+      tags: [Runs]
+      summary: Lanza una corrida manual
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/StartRunRequest'
+      responses:
+        '202':
+          description: Corrida aceptada
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Run'
+        '400':
+          $ref: '#/components/responses/BadRequest'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '404':
+          $ref: '#/components/responses/NotFound'
+        '409':
+          $ref: '#/components/responses/Conflict'
+  /runs/{id}:
+    parameters:
+      - $ref: '#/components/parameters/RunId'
+    get:
+      tags: [Runs]
+      summary: Detalle de una corrida
+      responses:
+        '200':
+          description: Corrida
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Run'
+        '400':
+          $ref: '#/components/responses/BadRequest'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '404':
+          $ref: '#/components/responses/NotFound'
+  /runs/{id}/events:
+    parameters:
+      - $ref: '#/components/parameters/RunId'
+    get:
+      tags: [Runs]
+      summary: Eventos guardados de una corrida
+      parameters:
+        - name: after
+          in: query
+          required: false
+          description: Devuelve eventos con `seq > after`. Valores inválidos equivalen a 0.
+          schema:
+            type: integer
+            minimum: 0
+            default: 0
+      responses:
+        '200':
+          description: Eventos
+          content:
+            application/json:
+              schema:
+                type: array
+                items:
+                  $ref: '#/components/schemas/RunEvent'
+        '400':
+          $ref: '#/components/responses/BadRequest'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '404':
+          $ref: '#/components/responses/NotFound'
+  /runs/{id}/cancel:
+    parameters:
+      - $ref: '#/components/parameters/RunId'
+    post:
+      tags: [Runs]
+      summary: Cancela una corrida
+      responses:
+        '202':
+          description: Cancelación aceptada
+          content:
+            application/json:
+              schema:
+                type: object
+                required: [cancelled]
+                properties:
+                  cancelled:
+                    type: boolean
+                    enum: [true]
+        '400':
+          $ref: '#/components/responses/BadRequest'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '404':
+          $ref: '#/components/responses/NotFound'
+  /runs/{id}/stream:
+    parameters:
+      - $ref: '#/components/parameters/RunId'
+    get:
+      tags: [Runs]
+      summary: Eventos de una corrida (SSE)
+      description: Reproduce lo guardado después de `after` y sigue en vivo hasta que la corrida termina.
+      parameters:
+        - name: after
+          in: query
+          required: false
+          schema:
+            type: integer
+            minimum: 0
+            default: 0
+      responses:
+        '200':
+          description: 'Stream; cada mensaje usa `id: seq` y `event: kind`.'
+          content:
+            text/event-stream:
+              schema:
+                type: string
+        '400':
+          $ref: '#/components/responses/BadRequest'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '404':
+          $ref: '#/components/responses/NotFound'
+components:
+  securitySchemes:
+    ApiKeyHeader:
+      type: apiKey
+      in: header
+      name: x-api-key
+    ApiKeyQuery:
+      type: apiKey
+      in: query
+      name: key
+  parameters:
+    Slug:
+      name: slug
+      in: path
+      required: true
+      schema:
+        type: string
+    IssueNumber:
+      name: number
+      in: path
+      required: true
+      schema:
+        type: integer
+        minimum: 1
+    RunId:
+      name: id
+      in: path
+      required: true
+      schema:
+        type: string
+        format: uuid
+  responses:
+    BadRequest:
+      description: Validación fallida
+      content:
+        application/json:
+          schema:
+            $ref: '#/components/schemas/Error'
+    Unauthorized:
+      description: API key ausente o incorrecta
+      content:
+        application/json:
+          schema:
+            $ref: '#/components/schemas/Error'
+    NotFound:
+      description: Recurso no encontrado
+      content:
+        application/json:
+          schema:
+            $ref: '#/components/schemas/Error'
+    Conflict:
+      description: Transición inválida o conflicto
+      content:
+        application/json:
+          schema:
+            $ref: '#/components/schemas/Error'
+  schemas:
+    Error:
+      type: object
+      required: [statusCode, code, message, path, timestamp]
+      properties:
+        statusCode:
+          type: integer
+        code:
+          type: string
+        message:
+          type: string
+        path:
+          type: string
+        timestamp:
+          type: string
+          format: date-time
+    RepositoryRef:
+      type: object
+      required: [owner, name, baseBranch]
+      properties:
+        owner:
+          type: string
+        name:
+          type: string
+        baseBranch:
+          type: string
+          example: main
+    Project:
+      type: object
+      required: [id, slug, name, directory, autopilot, phase, createdAt]
+      properties:
+        id:
+          type: string
+          format: uuid
+        slug:
+          type: string
+        name:
+          type: string
+        directory:
+          type: string
+          description: Ruta relativa dentro de work-directory.
+        repository:
+          allOf:
+            - $ref: '#/components/schemas/RepositoryRef'
+          nullable: true
+        autopilot:
+          type: boolean
+        agent:
+          type: string
+          nullable: true
+          enum: [claude-code, opencode]
+        phase:
+          type: string
+          enum: [discovery, planning, building, maintenance, stopped]
+        pausedReason:
+          type: string
+          nullable: true
+        createdAt:
+          type: string
+          format: date-time
+    CreateProjectRequest:
+      type: object
+      required: [name]
+      properties:
+        name:
+          type: string
+        github:
+          type: boolean
+          default: true
+        owner:
+          type: string
+        repo:
+          type: string
+        visibility:
+          type: string
+          enum: [private, public]
+          default: private
+        agent:
+          type: string
+          enum: [claude-code, opencode]
+          nullable: true
+        phase:
+          type: string
+          enum: [discovery, planning, building, maintenance, stopped]
+        autopilot:
+          type: boolean
+          default: false
+    CreateProjectFromIdeaRequest:
+      type: object
+      required: [idea]
+      properties:
+        idea:
+          type: string
+          minLength: 10
+          maxLength: 20000
+        name:
+          type: string
+        owner:
+          type: string
+        visibility:
+          type: string
+          enum: [private, public]
+          default: private
+        agent:
+          type: string
+          enum: [claude-code, opencode]
+          nullable: true
+    CreateProjectFromIdeaResponse:
+      type: object
+      required: [project, issue]
+      properties:
+        project:
+          $ref: '#/components/schemas/Project'
+        issue:
+          type: integer
+    UpdateProjectRequest:
+      type: object
+      properties:
+        autopilot:
+          type: boolean
+        agent:
+          type: string
+          enum: [claude-code, opencode]
+          nullable: true
+        phase:
+          type: string
+          enum: [discovery, planning, building, maintenance, stopped]
+    AutopilotRequest:
+      type: object
+      required: [enabled]
+      properties:
+        enabled:
+          type: boolean
+    Issue:
+      type: object
+      required: [number, title, body, labels, createdAt, status]
+      properties:
+        number:
+          type: integer
+        title:
+          type: string
+        body:
+          type: string
+        labels:
+          type: array
+          items:
+            type: string
+        createdAt:
+          type: string
+          format: date-time
+        status:
+          type: string
+          nullable: true
+          enum: [ready, in-progress, needs-human, review, blocked]
+    InboxItem:
+      allOf:
+        - $ref: '#/components/schemas/Issue'
+        - type: object
+          required: [project, url]
+          properties:
+            project:
+              type: string
+            url:
+              type: string
+              format: uri
+    CreateIssueRequest:
+      type: object
+      required: [title]
+      properties:
+        title:
+          type: string
+        body:
+          type: string
+        type:
+          type: string
+          description: Tipo de issue; por defecto `feature`.
+        priority:
+          type: string
+    IssueComment:
+      type: object
+      required: [author, body, createdAt, fromFactory]
+      properties:
+        author:
+          type: string
+        body:
+          type: string
+        createdAt:
+          type: string
+          format: date-time
+        fromFactory:
+          type: boolean
+    ResumeIssueRequest:
+      type: object
+      properties:
+        comment:
+          type: string
+          nullable: true
+    IssueStatusResponse:
+      type: object
+      required: [number, status]
+      properties:
+        number:
+          type: integer
+        status:
+          type: string
+          enum: [ready, closed]
+    SetSecretRequest:
+      type: object
+      required: [value]
+      properties:
+        value:
+          type: string
+          nullable: true
+    Run:
+      type: object
+      required: [id, projectId, agent, prompt, status, eventCount, startedAt]
+      properties:
+        id:
+          type: string
+          format: uuid
+        projectId:
+          type: string
+          format: uuid
+        agent:
+          type: string
+        model:
+          type: string
+          nullable: true
+        prompt:
+          type: string
+        status:
+          type: string
+          enum: [running, succeeded, failed, interrupted]
+        sessionId:
+          type: string
+          nullable: true
+        resultText:
+          type: string
+          nullable: true
+        error:
+          type: string
+          nullable: true
+        costUsd:
+          type: number
+          nullable: true
+        eventCount:
+          type: integer
+        issueNumber:
+          type: integer
+          nullable: true
+        commitSha:
+          type: string
+          nullable: true
+        role:
+          type: string
+          nullable: true
+        outcome:
+          type: string
+          nullable: true
+          enum:
+            - done
+            - needs-human
+            - blocked
+            - failed
+            - no-result
+            - tests-failed
+            - foreign-author
+            - secrets
+            - agent-unavailable
+        startedAt:
+          type: string
+          format: date-time
+        finishedAt:
+          type: string
+          format: date-time
+          nullable: true
+    StartRunRequest:
+      type: object
+      required: [prompt]
+      properties:
+        prompt:
+          type: string
+        agent:
+          type: string
+          enum: [claude-code, opencode]
+          nullable: true
+        model:
+          type: string
+          nullable: true
+    RunEvent:
+      type: object
+      required: [seq, kind, payload, createdAt]
+      properties:
+        seq:
+          type: integer
+        kind:
+          type: string
+          enum:
+            - session
+            - text
+            - tool_call
+            - tool_result
+            - usage
+            - rate_limit
+            - result
+            - error
+            - publish
+            - verify
+        payload:
+          type: object
+          additionalProperties: true
+        createdAt:
+          type: string
+          format: date-time
+    OrchestratorConfig:
+      type: object
+      properties:
+        enabled:
+          type: boolean
+        pollIntervalMs:
+          type: integer
+        maxConcurrentRuns:
+          type: integer
+        maxRunsPerProjectPerDay:
+          type: integer
+        maxOpenIssues:
+          type: integer
+        rateLimitPauseAt:
+          type: number
+        maxAttempts:
+          type: integer
+        maxIdleRuns:
+          type: integer
+        agentCooldownMs:
+          type: integer
+        autoTriage:
+          type: boolean
+    TickAction:
+      type: object
+      required: [project, action, detail]
+      properties:
+        project:
+          type: string
+        action:
+          type: string
+          enum:
+            - started
+            - skipped
+            - recovered
+            - resumed
+            - triaged
+            - planned
+            - ci-failed
+        detail:
+          type: string
+    OrchestratorInfo:
+      type: object
+      required: [config]
+      properties:
+        config:
+          $ref: '#/components/schemas/OrchestratorConfig'
+        pause:
+          type: string
+          nullable: true
+    DailyRunQuota:
+      type: object
+      required: [used, limit, freesAt]
+      properties:
+        used:
+          type: integer
+        limit:
+          type: integer
+        freesAt:
+          type: string
+          format: date-time
+          nullable: true
+    FactoryState:
+      type: object
+      required: [projects, activeRuns, pause, config, recentEvents, dailyRuns]
+      properties:
+        projects:
+          type: array
+          items:
+            $ref: '#/components/schemas/Project'
+        activeRuns:
+          type: array
+          items:
+            $ref: '#/components/schemas/Run'
+        pause:
+          type: string
+          nullable: true
+        config:
+          $ref: '#/components/schemas/OrchestratorConfig'
+        recentEvents:
+          type: array
+          items:
+            type: object
+            additionalProperties: true
+        dailyRuns:
+          type: object
+          additionalProperties:
+            $ref: '#/components/schemas/DailyRunQuota'

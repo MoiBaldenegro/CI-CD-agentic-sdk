@@ -1,4 +1,10 @@
-import { ArgumentsHost, Catch, ExceptionFilter, HttpStatus, Logger } from '@nestjs/common';
+import {
+  ArgumentsHost,
+  Catch,
+  ExceptionFilter,
+  HttpStatus,
+  Logger,
+} from '@nestjs/common';
 import type { Request, Response } from 'express';
 import {
   DomainValidationError,
@@ -13,7 +19,12 @@ type DomainException =
   | ResourceConflictError
   | ResourceNotFoundError;
 
-@Catch(DomainValidationError, InvalidStateTransitionError, ResourceConflictError, ResourceNotFoundError)
+@Catch(
+  DomainValidationError,
+  InvalidStateTransitionError,
+  ResourceConflictError,
+  ResourceNotFoundError,
+)
 export class DomainExceptionFilter implements ExceptionFilter {
   private readonly logger = new Logger(DomainExceptionFilter.name);
 
@@ -25,7 +36,9 @@ export class DomainExceptionFilter implements ExceptionFilter {
     const status = resolveStatus(exception);
     const code = resolveCode(exception);
 
-    this.logger.warn(`${request.method} ${request.path} -> ${status} ${code}: ${exception.message}`);
+    this.logger.warn(
+      `${request.method} ${request.path} -> ${status} ${code}: ${exception.message}`,
+    );
 
     response.status(status).json({
       statusCode: status,
@@ -44,6 +57,7 @@ function resolveStatus(exception: DomainException): number {
 }
 
 function resolveCode(exception: DomainException): string {
-  if (exception instanceof InvalidStateTransitionError) return 'INVALID_STATE_TRANSITION';
+  if (exception instanceof InvalidStateTransitionError)
+    return 'INVALID_STATE_TRANSITION';
   return exception.code;
 }

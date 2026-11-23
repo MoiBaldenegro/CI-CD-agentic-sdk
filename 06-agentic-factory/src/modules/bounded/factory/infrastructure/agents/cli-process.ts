@@ -119,7 +119,13 @@ export function runJsonlProcess(
       clearTimeout(idleTimer);
       options.signal?.removeEventListener('abort', onAbort);
       handleLine(buffer);
-      resolve({ exitCode, timedOut, stalled, aborted, diagnostics: diagnostics.trim() });
+      resolve({
+        exitCode,
+        timedOut,
+        stalled,
+        aborted,
+        diagnostics: diagnostics.trim(),
+      });
     });
 
     child.stdin.on('error', () => undefined);

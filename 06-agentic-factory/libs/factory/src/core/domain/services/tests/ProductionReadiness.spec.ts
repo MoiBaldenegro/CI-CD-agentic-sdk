@@ -28,7 +28,17 @@ describe('evaluateProductionReadiness', () => {
     ['sin visión', { hasVision: false }, 'Visión documentada'],
     [
       'bug abierto',
-      { openIssues: [{ number: 9, title: 'b', body: '', labels: ['type:bug'], createdAt: '' }] },
+      {
+        openIssues: [
+          {
+            number: 9,
+            title: 'b',
+            body: '',
+            labels: ['type:bug'],
+            createdAt: '',
+          },
+        ],
+      },
       'Sin bugs ni p0 abiertos',
     ],
   ])('%s no está listo', (_, change, failing) => {

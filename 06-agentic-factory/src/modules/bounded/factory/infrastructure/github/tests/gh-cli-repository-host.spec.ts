@@ -1,5 +1,11 @@
 import { execFileSync } from 'node:child_process';
-import { existsSync, mkdtempSync, readFileSync, rmSync, writeFileSync } from 'node:fs';
+import {
+  existsSync,
+  mkdtempSync,
+  readFileSync,
+  rmSync,
+  writeFileSync,
+} from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { RepositoryRef } from 'lib/factory';
@@ -17,7 +23,11 @@ describe('GhCliRepositoryHost', () => {
   const env = { ...process.env };
 
   const gitIn = (cwd: string, ...args: string[]) =>
-    execFileSync('git', args, { cwd, encoding: 'utf8', env: { ...process.env } }).trim();
+    execFileSync('git', args, {
+      cwd,
+      encoding: 'utf8',
+      env: { ...process.env },
+    }).trim();
 
   beforeEach(() => {
     root = mkdtempSync(join(tmpdir(), 'factory-git-'));
@@ -45,7 +55,9 @@ describe('GhCliRepositoryHost', () => {
     expect(first.commitSha).toMatch(/^[0-9a-f]{40}$/);
     expect(first.foreignAuthors).toEqual([]);
     expect(gitIn(remote, 'rev-parse', 'main')).toBe(first.commitSha);
-    expect(gitIn(remote, 'log', '-1', '--format=%an <%ae>')).toBe('Fabrica Test <fabrica@test.local>');
+    expect(gitIn(remote, 'log', '-1', '--format=%an <%ae>')).toBe(
+      'Fabrica Test <fabrica@test.local>',
+    );
 
     // Restos de una corrida fallida: se descartan al sincronizar.
     writeFileSync(join(dir, 'a.txt'), 'basura');
@@ -62,7 +74,12 @@ describe('GhCliRepositoryHost', () => {
     const first = await git.publish(dir, REPO, 'c1', null);
 
     const again = await git.publish(dir, REPO, 'c2', first.commitSha);
-    expect(again).toEqual({ commitSha: null, changed: false, foreignAuthors: [], secrets: [] });
+    expect(again).toEqual({
+      commitSha: null,
+      changed: false,
+      foreignAuthors: [],
+      secrets: [],
+    });
   });
 
   it('integra a main si el agente cambió de rama y detecta autores ajenos', async () => {
@@ -76,7 +93,15 @@ describe('GhCliRepositoryHost', () => {
     gitIn(dir, 'add', '-A');
     execFileSync(
       'git',
-      ['-c', 'user.name=Otro', '-c', 'user.email=otro@x.dev', 'commit', '-m', 'ajeno'],
+      [
+        '-c',
+        'user.name=Otro',
+        '-c',
+        'user.email=otro@x.dev',
+        'commit',
+        '-m',
+        'ajeno',
+      ],
       {
         cwd: dir,
         env: {
@@ -102,10 +127,17 @@ describe('GhCliRepositoryHost', () => {
     writeFileSync(join(dir, 'a.txt'), 'hola');
     const first = await git.publish(dir, REPO, 'c1', null);
 
-    writeFileSync(join(dir, 'config.js'), 'const token = "super-secreto-123";\n');
-    const result = await git.publish(dir, REPO, 'c2', first.commitSha, ['super-secreto-123']);
+    writeFileSync(
+      join(dir, 'config.js'),
+      'const token = "super-secreto-123";\n',
+    );
+    const result = await git.publish(dir, REPO, 'c2', first.commitSha, [
+      'super-secreto-123',
+    ]);
     expect(result.commitSha).toBeNull();
-    expect(result.secrets).toEqual([{ file: 'config.js', kind: 'Valor de .env' }]);
+    expect(result.secrets).toEqual([
+      { file: 'config.js', kind: 'Valor de .env' },
+    ]);
     expect(gitIn(remote, 'rev-parse', 'main')).toBe(first.commitSha);
   });
 
@@ -115,6 +147,8 @@ describe('GhCliRepositoryHost', () => {
     writeFileSync(join(dir, '.gitignore'), 'node_modules/');
     await ensureIgnored(dir, '.factory/outbox/');
     await ensureIgnored(dir, '.factory/outbox/');
-    expect(readFileSync(join(dir, '.gitignore'), 'utf8')).toBe('node_modules/\n.factory/outbox/\n');
+    expect(readFileSync(join(dir, '.gitignore'), 'utf8')).toBe(
+      'node_modules/\n.factory/outbox/\n',
+    );
   });
 });

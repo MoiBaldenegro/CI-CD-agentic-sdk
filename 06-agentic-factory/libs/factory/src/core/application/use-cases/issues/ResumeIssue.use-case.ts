@@ -25,12 +25,19 @@ export class ResumeIssueUseCase {
       (open) => open.number === number,
     );
     if (!issue) {
-      throw new ResourceNotFoundError('ISSUE_NOT_OPEN', `Issue #${number} is not open`);
+      throw new ResourceNotFoundError(
+        'ISSUE_NOT_OPEN',
+        `Issue #${number} is not open`,
+      );
     }
 
     const answer = comment?.trim();
     if (answer) {
-      await this.issueBoardService.humanComment(project, number, answer.slice(0, MAX_COMMENT));
+      await this.issueBoardService.humanComment(
+        project,
+        number,
+        answer.slice(0, MAX_COMMENT),
+      );
     }
     await this.issueBoardService.setStatus(project, issue, IssueStatus.ready());
     return { number, status: IssueStatus.ready().value };

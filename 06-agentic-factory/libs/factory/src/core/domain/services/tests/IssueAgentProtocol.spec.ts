@@ -1,4 +1,7 @@
-import { FACTORY_MARKER, type IssueCommentPrimitives } from '../../Issue.entity';
+import {
+  FACTORY_MARKER,
+  type IssueCommentPrimitives,
+} from '../../Issue.entity';
 import { IssueRole } from '../../value-objects/issue/IssueRole.vo';
 import { RepositoryRef } from '../../value-objects/project/RepositoryRef.vo';
 import { buildIssuePrompt, parseIssueResult } from '../IssueAgentProtocol';
@@ -7,7 +10,10 @@ import { RESULT_FILE } from '../SessionMemoryProtocol';
 
 const repo = RepositoryRef.from('o', 'r', 'main');
 
-const comment = (body: string, fromFactory: boolean): IssueCommentPrimitives => ({
+const comment = (
+  body: string,
+  fromFactory: boolean,
+): IssueCommentPrimitives => ({
   author: 'moi',
   body: fromFactory ? `${body}\n\n${FACTORY_MARKER}` : body,
   createdAt: '2026-11-20T00:00:00Z',
@@ -16,7 +22,10 @@ const comment = (body: string, fromFactory: boolean): IssueCommentPrimitives => 
 
 describe('buildIssuePrompt', () => {
   it('incluye el issue, las reglas y el archivo de resultado', () => {
-    const prompt = buildIssuePrompt({ number: 7, title: 'Agregar login', body: 'Con email', labels: [] }, repo);
+    const prompt = buildIssuePrompt(
+      { number: 7, title: 'Agregar login', body: 'Con email', labels: [] },
+      repo,
+    );
     expect(prompt).toContain('#7');
     expect(prompt).toContain('o/r');
     expect(prompt).toContain('Agregar login');
@@ -28,10 +37,14 @@ describe('buildIssuePrompt', () => {
   });
 
   it('lista los demás issues abiertos para no duplicarlos', () => {
-    const prompt = buildIssuePrompt({ number: 1, title: 'Base', body: '', labels: [] }, repo, [
-      { number: 1, title: 'Base' },
-      { number: 2, title: 'Suma y resta' },
-    ]);
+    const prompt = buildIssuePrompt(
+      { number: 1, title: 'Base', body: '', labels: [] },
+      repo,
+      [
+        { number: 1, title: 'Base' },
+        { number: 2, title: 'Suma y resta' },
+      ],
+    );
     expect(prompt).toContain('- #2 Suma y resta');
     expect(prompt).not.toContain('- #1 Base');
   });
@@ -41,7 +54,10 @@ describe('buildIssuePrompt', () => {
       { number: 4, title: 'Integrar clima', body: 'Usa la API', labels: [] },
       repo,
       [],
-      [comment('Necesito WEATHER_KEY', true), comment('Listo, está en .env', false)],
+      [
+        comment('Necesito WEATHER_KEY', true),
+        comment('Listo, está en .env', false),
+      ],
     );
     expect(prompt).toContain('[fábrica] Necesito WEATHER_KEY');
     expect(prompt).toContain('[humano @moi] Listo, está en .env');
@@ -49,11 +65,24 @@ describe('buildIssuePrompt', () => {
   });
 
   it('cada rol tiene sus instrucciones', () => {
-    expect(buildIssuePrompt({ ...discoveryIssue('una app de notas'), number: 1 }, repo)).toContain('DESCUBRIMIENTO');
-    expect(buildIssuePrompt({ ...backlogReviewIssue(), number: 2 }, repo)).toContain('PLANIFICADOR');
-    expect(buildIssuePrompt({ ...backlogReviewIssue(), number: 2 }, repo)).toContain('para que el trabajo no se pierda');
-    expect(buildIssuePrompt({ ...backlogReviewIssue(), number: 2 }, repo)).toContain('No uses gh ni la API de GitHub');
-    expect(buildIssuePrompt({ number: 3, title: 'x', body: '', labels: [] }, repo)).toContain('CONSTRUCTOR');
+    expect(
+      buildIssuePrompt(
+        { ...discoveryIssue('una app de notas'), number: 1 },
+        repo,
+      ),
+    ).toContain('DESCUBRIMIENTO');
+    expect(
+      buildIssuePrompt({ ...backlogReviewIssue(), number: 2 }, repo),
+    ).toContain('PLANIFICADOR');
+    expect(
+      buildIssuePrompt({ ...backlogReviewIssue(), number: 2 }, repo),
+    ).toContain('para que el trabajo no se pierda');
+    expect(
+      buildIssuePrompt({ ...backlogReviewIssue(), number: 2 }, repo),
+    ).toContain('No uses gh ni la API de GitHub');
+    expect(
+      buildIssuePrompt({ number: 3, title: 'x', body: '', labels: [] }, repo),
+    ).toContain('CONSTRUCTOR');
   });
 });
 
@@ -82,8 +111,14 @@ describe('parseIssueResult', () => {
     expect(result?.status).toBe('done');
     expect(result?.summary).toBe('hecho');
     expect(result?.humanRequest).toBeNull();
-    expect(result?.nextIssues).toHaveLength(IssueRole.constructorRole().maxFollowUps);
-    expect(result?.nextIssues[0]).toMatchObject({ title: 'A', body: 'a', type: 'bug' });
+    expect(result?.nextIssues).toHaveLength(
+      IssueRole.constructorRole().maxFollowUps,
+    );
+    expect(result?.nextIssues[0]).toMatchObject({
+      title: 'A',
+      body: 'a',
+      type: 'bug',
+    });
     expect(result?.nextIssues[0].priority.value).toBe('p1');
     expect(result?.nextIssues[1].type).toBe('feature');
     expect(result?.nextIssues[1].priority.value).toBe('p2');
@@ -91,7 +126,9 @@ describe('parseIssueResult', () => {
   });
 
   it('lee needs-human con su pedido', () => {
-    const result = parseIssueResult('{"status":"needs-human","summary":"x","humanRequest":"API key de Stripe"}');
+    const result = parseIssueResult(
+      '{"status":"needs-human","summary":"x","humanRequest":"API key de Stripe"}',
+    );
     expect(result?.status).toBe('needs-human');
     expect(result?.humanRequest).toBe('API key de Stripe');
     expect(result?.nextIssues).toEqual([]);
@@ -99,7 +136,11 @@ describe('parseIssueResult', () => {
 
   it('solo el planificador propone muchos issues y declara production-ready', () => {
     const many = Array.from({ length: 15 }, (_, i) => ({ title: `T${i}` }));
-    const raw = JSON.stringify({ status: 'done', nextIssues: many, productionReady: true });
+    const raw = JSON.stringify({
+      status: 'done',
+      nextIssues: many,
+      productionReady: true,
+    });
 
     const planner = parseIssueResult(raw, IssueRole.planner());
     expect(planner?.nextIssues).toHaveLength(IssueRole.planner().maxFollowUps);
@@ -112,7 +153,10 @@ describe('parseIssueResult', () => {
 
   it('descubrimiento solo abre trabajo de planificador', () => {
     const result = parseIssueResult(
-      JSON.stringify({ status: 'done', nextIssues: [{ title: 'Planear', role: 'constructor' }] }),
+      JSON.stringify({
+        status: 'done',
+        nextIssues: [{ title: 'Planear', role: 'constructor' }],
+      }),
       IssueRole.discovery(),
     );
     expect(result?.nextIssues[0].role.value).toBe('planner');

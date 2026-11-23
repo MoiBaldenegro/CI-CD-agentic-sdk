@@ -40,7 +40,10 @@ export interface LaunchedRun {
  * clon, corre el agente, verifica con los tests y publica en GitHub.
  */
 export interface RunExecutionServicePort {
-  launch(project: ProjectPrimitives, request: LaunchRunRequest): Promise<LaunchedRun>;
+  launch(
+    project: ProjectPrimitives,
+    request: LaunchRunRequest,
+  ): Promise<LaunchedRun>;
   agentFor(project: ProjectPrimitives): AgentKind;
   isBusy(projectId: string): boolean;
   activeCount(): number;

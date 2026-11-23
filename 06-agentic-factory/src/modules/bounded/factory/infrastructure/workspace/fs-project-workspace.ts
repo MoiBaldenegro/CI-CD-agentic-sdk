@@ -13,7 +13,14 @@ import {
   type ProjectWorkspace,
 } from 'lib/factory';
 import { existsSync } from 'node:fs';
-import { appendFile, mkdir, readdir, readFile, rm, writeFile } from 'node:fs/promises';
+import {
+  appendFile,
+  mkdir,
+  readdir,
+  readFile,
+  rm,
+  writeFile,
+} from 'node:fs/promises';
 import { dirname, isAbsolute, join, relative, resolve } from 'node:path';
 import { AGENT_WORK_ROOT } from '../../../../../global/agent.config';
 
@@ -30,7 +37,10 @@ export class FsProjectWorkspace implements ProjectWorkspace {
     return !existsSync(path) || (await readdir(path)).length === 0;
   }
 
-  async prepare(directory: string, project: { name: string; phase: string }): Promise<void> {
+  async prepare(
+    directory: string,
+    project: { name: string; phase: string },
+  ): Promise<void> {
     const path = this.resolve(directory);
     await mkdir(path, { recursive: true });
     await ensureMemoryFiles(path, project.name);
@@ -48,12 +58,17 @@ export class FsProjectWorkspace implements ProjectWorkspace {
     const result = new Map<string, string>();
     for (const line of (content ?? '').split(/\r?\n/)) {
       const match = /^\s*([A-Z_][A-Z0-9_]*)\s*=(.*)$/.exec(line);
-      if (match) result.set(match[1], match[2].trim().replace(/^"(.*)"$/, '$1'));
+      if (match)
+        result.set(match[1], match[2].trim().replace(/^"(.*)"$/, '$1'));
     }
     return result;
   }
 
-  async writeSecret(directory: string, name: string, value: string | null): Promise<void> {
+  async writeSecret(
+    directory: string,
+    name: string,
+    value: string | null,
+  ): Promise<void> {
     SecretName.from(name);
     SecretName.assertValue(value);
     const path = this.resolve(directory);
@@ -61,9 +76,12 @@ export class FsProjectWorkspace implements ProjectWorkspace {
     await ensureFactoryIgnores(path);
 
     const file = join(path, SECRETS_FILE);
-    const lines = existsSync(file) ? (await readFile(file, 'utf8')).split(/\r?\n/) : [];
+    const lines = existsSync(file)
+      ? (await readFile(file, 'utf8')).split(/\r?\n/)
+      : [];
     const kept = lines.filter(
-      (line) => line.trim() !== '' && !new RegExp(`^\\s*${name}\\s*=`).test(line),
+      (line) =>
+        line.trim() !== '' && !new RegExp(`^\\s*${name}\\s*=`).test(line),
     );
     if (value !== null) kept.push(`${name}=${JSON.stringify(value)}`);
     await writeFile(file, kept.length ? `${kept.join('\n')}\n` : '', {
@@ -89,7 +107,10 @@ export class FsProjectWorkspace implements ProjectWorkspace {
 }
 
 /** Resuelve `path` dentro de `root` y rechaza cualquier ruta que salga de él. */
-export function resolveInside(path: string, root: string = AGENT_WORK_ROOT): string {
+export function resolveInside(
+  path: string,
+  root: string = AGENT_WORK_ROOT,
+): string {
   const target = resolve(root, path);
   const rel = relative(root, target);
 
@@ -102,14 +123,23 @@ export function resolveInside(path: string, root: string = AGENT_WORK_ROOT): str
 }
 
 /** Crea memory.md y handoff.md si no existen (no pisa nada). */
-export async function ensureMemoryFiles(projectDir: string, projectName: string): Promise<void> {
+export async function ensureMemoryFiles(
+  projectDir: string,
+  projectName: string,
+): Promise<void> {
   await mkdir(dirname(join(projectDir, MEMORY_FILE)), { recursive: true });
-  await writeIfMissing(join(projectDir, MEMORY_FILE), memoryTemplate(projectName));
+  await writeIfMissing(
+    join(projectDir, MEMORY_FILE),
+    memoryTemplate(projectName),
+  );
   await writeIfMissing(join(projectDir, HANDOFF_FILE), handoffTemplate());
 }
 
 /** Agrega una línea al .gitignore del proyecto si no está. */
-export async function ensureIgnored(directory: string, line: string): Promise<void> {
+export async function ensureIgnored(
+  directory: string,
+  line: string,
+): Promise<void> {
   const path = join(directory, '.gitignore');
   const current = existsSync(path) ? await readFile(path, 'utf8') : '';
   if (current.split(/\r?\n/).some((existing) => existing.trim() === line)) {

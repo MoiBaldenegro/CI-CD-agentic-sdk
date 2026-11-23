@@ -5,7 +5,10 @@ import type { GetRunUseCase } from '../use-cases/runs/GetRun.use-case.js';
 import type { GetRunEventsUseCase } from '../use-cases/runs/GetRunEvents.use-case.js';
 import type { InterruptStaleRunsUseCase } from '../use-cases/runs/InterruptStaleRuns.use-case.js';
 import type { ListProjectRunsUseCase } from '../use-cases/runs/ListProjectRuns.use-case.js';
-import type { StartRunCommand, StartRunUseCase } from '../use-cases/runs/StartRun.use-case.js';
+import type {
+  StartRunCommand,
+  StartRunUseCase,
+} from '../use-cases/runs/StartRun.use-case.js';
 
 export class RunApplicationService {
   constructor(

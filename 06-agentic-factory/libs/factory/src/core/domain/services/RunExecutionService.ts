@@ -5,9 +5,15 @@ import { Run, type RunPrimitives } from '../Run.entity.js';
 import { ResourceConflictError } from '../exceptions/ResourceConflictError.js';
 import type { AgentGateway } from '../outbound/AgentGateway.port.js';
 import type { FactoryEventPublisher } from '../outbound/FactoryEventPublisher.port.js';
-import type { ProjectVerifier, VerifyResult } from '../outbound/ProjectVerifier.port.js';
+import type {
+  ProjectVerifier,
+  VerifyResult,
+} from '../outbound/ProjectVerifier.port.js';
 import type { ProjectWorkspace } from '../outbound/ProjectWorkspace.port.js';
-import type { PublishResult, RepositoryHost } from '../outbound/RepositoryHost.port.js';
+import type {
+  PublishResult,
+  RepositoryHost,
+} from '../outbound/RepositoryHost.port.js';
 import type { RunEventStream } from '../outbound/RunEventStream.port.js';
 import type { RunRepository } from '../outbound/RunRepository.port.js';
 import { AgentKind } from '../value-objects/agent/AgentKind.vo.js';
@@ -36,12 +42,18 @@ export class RunExecutionService implements RunExecutionServicePort {
     private readonly events: FactoryEventPublisher,
   ) {}
 
-  async launch(project: ProjectPrimitives, request: LaunchRunRequest): Promise<LaunchedRun> {
+  async launch(
+    project: ProjectPrimitives,
+    request: LaunchRunRequest,
+  ): Promise<LaunchedRun> {
     const agent = request.agent ?? this.agentFor(project);
     const model = request.model?.trim() || this.agents.defaultModel(agent);
 
     // Un solo agente a la vez por proyecto: comparten la misma carpeta.
-    if (this.busyProjects.has(project.id) || (await this.runs.hasRunning(project.id))) {
+    if (
+      this.busyProjects.has(project.id) ||
+      (await this.runs.hasRunning(project.id))
+    ) {
       throw new ResourceConflictError(
         'PROJECT_BUSY',
         `Project "${project.slug}" already has a run in progress`,
@@ -76,10 +88,12 @@ export class RunExecutionService implements RunExecutionServicePort {
       role: run.role,
     });
 
-    const finished = this.execute(run, project, request, abort.signal).finally(() => {
-      this.busyProjects.delete(project.id);
-      this.aborts.delete(run.id);
-    });
+    const finished = this.execute(run, project, request, abort.signal).finally(
+      () => {
+        this.busyProjects.delete(project.id);
+        this.aborts.delete(run.id);
+      },
+    );
     return { run, finished };
   }
 
@@ -120,10 +134,17 @@ export class RunExecutionService implements RunExecutionServicePort {
       await this.repositories.sync(cwd, repo);
       const startSha = await this.repositories.headSha(cwd);
       await this.workspace.prepare(project.directory, project);
-      const result = await this.repositories.publish(cwd, repo, `chore(factory): fase ${project.phase}`, startSha);
+      const result = await this.repositories.publish(
+        cwd,
+        repo,
+        `chore(factory): fase ${project.phase}`,
+        startSha,
+      );
       return result.commitSha;
     } catch (error) {
-      this.logger.warn(`No se pudo publicar la fase de ${project.slug}: ${String(error)}`);
+      this.logger.warn(
+        `No se pudo publicar la fase de ${project.slug}: ${String(error)}`,
+      );
       return null;
     } finally {
       this.busyProjects.delete(project.id);
@@ -131,7 +152,9 @@ export class RunExecutionService implements RunExecutionServicePort {
   }
 
   interruptStale(): Promise<number> {
-    return this.runs.interruptRunning('El servidor se reinició durante la corrida');
+    return this.runs.interruptRunning(
+      'El servidor se reinició durante la corrida',
+    );
   }
 
   abortAll(): void {
@@ -165,7 +188,9 @@ export class RunExecutionService implements RunExecutionServicePort {
         .then(() => this.runs.appendEvent(run.id, stored))
         .then(() => this.stream.push(run.id, stored))
         .catch((error: unknown) =>
-          this.logger.error(`No se pudo guardar el evento ${stored.seq} de ${run.id}: ${String(error)}`),
+          this.logger.error(
+            `No se pudo guardar el evento ${stored.seq} de ${run.id}: ${String(error)}`,
+          ),
         );
       if (event.kind === 'session') {
         current = { ...current, sessionId: event.sessionId };
@@ -177,7 +202,11 @@ export class RunExecutionService implements RunExecutionServicePort {
     try {
       const cwd = this.workspace.resolve(project.directory);
       const repo = project.repository
-        ? RepositoryRef.from(project.repository.owner, project.repository.name, project.repository.baseBranch)
+        ? RepositoryRef.from(
+            project.repository.owner,
+            project.repository.name,
+            project.repository.baseBranch,
+          )
         : null;
       let startSha: string | null = null;
 
@@ -207,9 +236,17 @@ export class RunExecutionService implements RunExecutionServicePort {
 
       // Revisor determinista: la suite de tests decide si se publica.
       if (outcome.ok && request.verify) {
-        verify = await this.verifier.verify(cwd, { signal, env: Object.fromEntries(secrets) });
+        verify = await this.verifier.verify(cwd, {
+          signal,
+          env: Object.fromEntries(secrets),
+        });
         if (verify.ran) {
-          record({ kind: 'verify', ok: verify.ok, command: verify.command, output: verify.output.slice(-4000) });
+          record({
+            kind: 'verify',
+            ok: verify.ok,
+            command: verify.command,
+            output: verify.output.slice(-4000),
+          });
         }
       }
 
@@ -228,7 +265,9 @@ export class RunExecutionService implements RunExecutionServicePort {
           commitSha: publish.commitSha,
           changed: publish.changed,
           foreignAuthors: publish.foreignAuthors,
-          secrets: publish.secrets.map((secret) => `${secret.file} (${secret.kind})`),
+          secrets: publish.secrets.map(
+            (secret) => `${secret.file} (${secret.kind})`,
+          ),
         });
       }
 
@@ -260,9 +299,13 @@ export class RunExecutionService implements RunExecutionServicePort {
         eventCount: seq,
         commitSha: null,
       });
-      await this.runs.save(current).catch((saveError: unknown) =>
-        this.logger.error(`No se pudo cerrar la corrida ${run.id}: ${String(saveError)}`),
-      );
+      await this.runs
+        .save(current)
+        .catch((saveError: unknown) =>
+          this.logger.error(
+            `No se pudo cerrar la corrida ${run.id}: ${String(saveError)}`,
+          ),
+        );
     } finally {
       this.stream.close(run.id);
     }

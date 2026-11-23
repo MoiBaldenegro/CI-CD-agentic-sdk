@@ -39,7 +39,8 @@ export class ProjectPhase extends ValueObject<ProjectPhaseProps> {
   }
 
   static from(value: unknown): ProjectPhase {
-    const normalized = typeof value === 'string' ? value.trim().toLowerCase() : '';
+    const normalized =
+      typeof value === 'string' ? value.trim().toLowerCase() : '';
     if (!isProjectPhaseValue(normalized)) {
       throw new DomainValidationError(
         'PROJECT_PHASE_INVALID',

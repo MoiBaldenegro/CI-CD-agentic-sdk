@@ -1,5 +1,8 @@
 import { Logger } from '@nestjs/common';
-import { Project, type ProjectPrimitives } from '../../../domain/Project.entity.js';
+import {
+  Project,
+  type ProjectPrimitives,
+} from '../../../domain/Project.entity.js';
 import { DomainValidationError } from '../../../domain/exceptions/DomainValidationError.js';
 import { ResourceConflictError } from '../../../domain/exceptions/ResourceConflictError.js';
 import type { FactoryEventPublisher } from '../../../domain/outbound/FactoryEventPublisher.port.js';
@@ -46,7 +49,10 @@ export class CreateProjectUseCase {
     const slug = ProjectSlug.fromName(command.name.value).value;
 
     if (await this.projectPersistenceService.existsBySlug(slug)) {
-      throw new ResourceConflictError('PROJECT_EXISTS', `Project "${slug}" already exists`);
+      throw new ResourceConflictError(
+        'PROJECT_EXISTS',
+        `Project "${slug}" already exists`,
+      );
     }
     if (!(await this.workspace.isEmpty(slug))) {
       throw new ResourceConflictError(
@@ -70,12 +76,16 @@ export class CreateProjectUseCase {
     );
     this.events.emit('project.created', project.slug, {
       phase: project.phase,
-      repo: project.repository ? `${project.repository.owner}/${project.repository.name}` : null,
+      repo: project.repository
+        ? `${project.repository.owner}/${project.repository.name}`
+        : null,
     });
     return project;
   }
 
-  private async createLocal(command: CreateProjectCommand): Promise<ProjectPrimitives> {
+  private async createLocal(
+    command: CreateProjectCommand,
+  ): Promise<ProjectPrimitives> {
     const project = Project.create({
       name: command.name,
       repository: null,
@@ -86,7 +96,10 @@ export class CreateProjectUseCase {
     return project;
   }
 
-  private async createOnGitHub(command: CreateProjectCommand, slug: string): Promise<ProjectPrimitives> {
+  private async createOnGitHub(
+    command: CreateProjectCommand,
+    slug: string,
+  ): Promise<ProjectPrimitives> {
     const owner = command.owner || (await this.repositories.defaultOwner());
     if (!owner) {
       throw new DomainValidationError(
@@ -94,7 +107,11 @@ export class CreateProjectUseCase {
         'Could not determine the repository owner: set owner or GITHUB_OWNER',
       );
     }
-    const repository = RepositoryRef.from(owner, command.repo || slug, BASE_BRANCH);
+    const repository = RepositoryRef.from(
+      owner,
+      command.repo || slug,
+      BASE_BRANCH,
+    );
     const { created } = await this.repositories.ensureRepository(repository, {
       visibility: command.visibility,
       description: `${command.name.value} · Agentic Factory`,
@@ -121,8 +138,15 @@ export class CreateProjectUseCase {
     });
 
     await this.workspace.prepare(project.directory, project);
-    await this.repositories.publish(directory, repository, 'chore: inicializa la fábrica', startSha);
-    this.logger.log(`Repo ${repository.fullName} ${created ? 'creado' : 'adoptado'}`);
+    await this.repositories.publish(
+      directory,
+      repository,
+      'chore: inicializa la fábrica',
+      startSha,
+    );
+    this.logger.log(
+      `Repo ${repository.fullName} ${created ? 'creado' : 'adoptado'}`,
+    );
     return project;
   }
 }

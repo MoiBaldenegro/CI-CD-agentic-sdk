@@ -1,5 +1,9 @@
 import { Injectable } from '@nestjs/common';
-import type { FactoryEvent, FactoryEventPublisher, FactoryEventType } from 'lib/factory';
+import type {
+  FactoryEvent,
+  FactoryEventPublisher,
+  FactoryEventType,
+} from 'lib/factory';
 
 const KEEP = 200;
 
@@ -9,8 +13,17 @@ export class InMemoryFactoryEventBus implements FactoryEventPublisher {
   private readonly listeners = new Set<(event: FactoryEvent) => void>();
   private readonly recent: FactoryEvent[] = [];
 
-  emit(type: FactoryEventType, project: string | null, data: Record<string, unknown> = {}): void {
-    const event: FactoryEvent = { type, project, data, at: new Date().toISOString() };
+  emit(
+    type: FactoryEventType,
+    project: string | null,
+    data: Record<string, unknown> = {},
+  ): void {
+    const event: FactoryEvent = {
+      type,
+      project,
+      data,
+      at: new Date().toISOString(),
+    };
     this.recent.push(event);
     if (this.recent.length > KEEP) this.recent.shift();
     for (const listener of this.listeners) listener(event);

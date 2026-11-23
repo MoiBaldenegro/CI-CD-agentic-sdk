@@ -38,7 +38,9 @@ export class IssueRole extends ValueObject<IssueRoleProps> {
   /** Rol propuesto por un agente (desconocido = constructor). */
   static fromProposal(value: unknown): IssueRole {
     return new IssueRole(
-      value === ISSUE_ROLE.PLANNER ? ISSUE_ROLE.PLANNER : ISSUE_ROLE.CONSTRUCTOR,
+      value === ISSUE_ROLE.PLANNER
+        ? ISSUE_ROLE.PLANNER
+        : ISSUE_ROLE.CONSTRUCTOR,
     );
   }
 

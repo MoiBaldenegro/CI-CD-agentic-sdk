@@ -1,6 +1,9 @@
 import { Logger } from '@nestjs/common';
 import type { IssuePrimitives } from '../../../domain/Issue.entity.js';
-import { Project, type ProjectPrimitives } from '../../../domain/Project.entity.js';
+import {
+  Project,
+  type ProjectPrimitives,
+} from '../../../domain/Project.entity.js';
 import type { RunPrimitives } from '../../../domain/Run.entity.js';
 import type { FactoryEventPublisher } from '../../../domain/outbound/FactoryEventPublisher.port.js';
 import type { ProjectWorkspace } from '../../../domain/outbound/ProjectWorkspace.port.js';
@@ -11,7 +14,10 @@ import type {
   RunExecutionServicePort,
   RunReport,
 } from '../../../domain/services/contracts/RunExecutionService.port.js';
-import { parseIssueResult, type IssueResult } from '../../../domain/services/IssueAgentProtocol.js';
+import {
+  parseIssueResult,
+  type IssueResult,
+} from '../../../domain/services/IssueAgentProtocol.js';
 import { planNewIssues } from '../../../domain/services/IssueBacklogProtocol.js';
 import {
   evaluateProductionReadiness,
@@ -23,7 +29,10 @@ import { RESULT_FILE } from '../../../domain/services/SessionMemoryProtocol.js';
 import { IssueRole } from '../../../domain/value-objects/issue/IssueRole.vo.js';
 import { IssueStatus } from '../../../domain/value-objects/issue/IssueStatus.vo.js';
 import { ProjectPhase } from '../../../domain/value-objects/project/ProjectPhase.vo.js';
-import { RUN_OUTCOME, RunOutcome } from '../../../domain/value-objects/run/RunOutcome.vo.js';
+import {
+  RUN_OUTCOME,
+  RunOutcome,
+} from '../../../domain/value-objects/run/RunOutcome.vo.js';
 import type { FactorySettings } from '../../FactorySettings.js';
 
 interface Failure {
@@ -49,21 +58,39 @@ export class ConcludeIssueRunUseCase {
     private readonly settings: FactorySettings,
   ) {}
 
-  async execute(slug: string, issue: IssuePrimitives, report: RunReport): Promise<void> {
+  async execute(
+    slug: string,
+    issue: IssuePrimitives,
+    report: RunReport,
+  ): Promise<void> {
     // La fase pudo cambiar mientras corría el agente.
     let project = await this.projectPersistenceService.getBySlug(slug);
     const { run, publish, verify } = report;
     const role = IssueRole.fromLabels(issue.labels);
-    const commitLine = publish?.commitSha ? `Commit: ${publish.commitSha}` : 'Sin cambios publicados.';
-    const raw = run.status === 'succeeded' ? await this.workspace.takeResult(project.directory) : null;
+    const commitLine = publish?.commitSha
+      ? `Commit: ${publish.commitSha}`
+      : 'Sin cambios publicados.';
+    const raw =
+      run.status === 'succeeded'
+        ? await this.workspace.takeResult(project.directory)
+        : null;
     const result = raw === null ? null : parseIssueResult(raw, role);
 
     // 0. El proveedor del agente no respondió: el issue vuelve a la cola sin
     // contar intento; la vuelta del orquestador enfría ese agente.
     if (report.agentUnavailable) {
-      await this.runExecutionService.conclude(run, RunOutcome.of(RUN_OUTCOME.AGENT_UNAVAILABLE));
-      await this.issueBoardService.setStatus(project, issue, IssueStatus.ready());
-      this.logger.warn(`#${issue.number} de ${slug}: ${run.agent} no respondió; vuelve a la cola sin contar intento`);
+      await this.runExecutionService.conclude(
+        run,
+        RunOutcome.of(RUN_OUTCOME.AGENT_UNAVAILABLE),
+      );
+      await this.issueBoardService.setStatus(
+        project,
+        issue,
+        IssueStatus.ready(),
+      );
+      this.logger.warn(
+        `#${issue.number} de ${slug}: ${run.agent} no respondió; vuelve a la cola sin contar intento`,
+      );
       return;
     }
 
@@ -77,7 +104,10 @@ export class ConcludeIssueRunUseCase {
 
     // 2. Secretos en el diff: nunca se publica, siempre al humano.
     if (publish && publish.secrets.length > 0) {
-      await this.runExecutionService.conclude(run, RunOutcome.of(RUN_OUTCOME.SECRETS));
+      await this.runExecutionService.conclude(
+        run,
+        RunOutcome.of(RUN_OUTCOME.SECRETS),
+      );
       await this.issueBoardService.transition(
         project,
         issue,
@@ -88,7 +118,10 @@ export class ConcludeIssueRunUseCase {
     }
 
     if (publish && publish.foreignAuthors.length > 0) {
-      await this.runExecutionService.conclude(run, RunOutcome.of(RUN_OUTCOME.FOREIGN_AUTHOR));
+      await this.runExecutionService.conclude(
+        run,
+        RunOutcome.of(RUN_OUTCOME.FOREIGN_AUTHOR),
+      );
       await this.issueBoardService.transition(
         project,
         issue,
@@ -99,7 +132,10 @@ export class ConcludeIssueRunUseCase {
     }
 
     if (outcome.status === 'needs-human') {
-      await this.runExecutionService.conclude(run, RunOutcome.of(RUN_OUTCOME.NEEDS_HUMAN));
+      await this.runExecutionService.conclude(
+        run,
+        RunOutcome.of(RUN_OUTCOME.NEEDS_HUMAN),
+      );
       await this.issueBoardService.transition(
         project,
         issue,
@@ -110,7 +146,10 @@ export class ConcludeIssueRunUseCase {
     }
 
     if (outcome.status === 'blocked') {
-      await this.runExecutionService.conclude(run, RunOutcome.of(RUN_OUTCOME.BLOCKED));
+      await this.runExecutionService.conclude(
+        run,
+        RunOutcome.of(RUN_OUTCOME.BLOCKED),
+      );
       await this.issueBoardService.transition(
         project,
         issue,
@@ -121,9 +160,14 @@ export class ConcludeIssueRunUseCase {
     }
 
     // 3. Hecho: siguientes issues, fase y cierre.
-    await this.runExecutionService.conclude(run, RunOutcome.of(RUN_OUTCOME.DONE));
+    await this.runExecutionService.conclude(
+      run,
+      RunOutcome.of(RUN_OUTCOME.DONE),
+    );
     const phase = ProjectPhase.from(project.phase);
-    const created = phase.opensFollowUpIssues() ? await this.openNextIssues(project, issue, outcome) : [];
+    const created = phase.opensFollowUpIssues()
+      ? await this.openNextIssues(project, issue, outcome)
+      : [];
     const notes: string[] = [];
 
     if (role.isDiscovery() && phase.value === 'discovery') {
@@ -132,7 +176,14 @@ export class ConcludeIssueRunUseCase {
     }
 
     if (role.isPlanner()) {
-      project = await this.concludePlanner(project, issue, outcome, report, created, notes);
+      project = await this.concludePlanner(
+        project,
+        issue,
+        outcome,
+        report,
+        created,
+        notes,
+      );
     }
 
     if (!phase.opensFollowUpIssues() && outcome.nextIssues.length > 0) {
@@ -149,19 +200,27 @@ export class ConcludeIssueRunUseCase {
         '',
         commitLine,
         verify?.ran ? `Tests: ✅ \`${verify.command}\`` : '',
-        created.length > 0 ? `Siguientes: ${created.map((number) => `#${number}`).join(', ')}` : '',
+        created.length > 0
+          ? `Siguientes: ${created.map((number) => `#${number}`).join(', ')}`
+          : '',
         ...notes.map((note) => `\n${note}`),
       ]
         .filter(Boolean)
         .join('\n'),
     );
     await this.issueBoardService.close(project, issue, created);
-    this.logger.log(`#${issue.number} de ${project.slug} cerrado; siguientes: ${created.join(', ') || 'ninguno'}`);
+    this.logger.log(
+      `#${issue.number} de ${project.slug} cerrado; siguientes: ${created.join(', ') || 'ninguno'}`,
+    );
 
     await this.idleGuard(project);
   }
 
-  private failureOf(report: RunReport, result: IssueResult | null, commitLine: string): Failure | null {
+  private failureOf(
+    report: RunReport,
+    result: IssueResult | null,
+    commitLine: string,
+  ): Failure | null {
     const { run, verify } = report;
     if (run.status !== 'succeeded') {
       return {
@@ -194,10 +253,16 @@ export class ConcludeIssueRunUseCase {
     await this.runExecutionService.conclude(run, failure.outcome);
 
     // Las corridas sin respuesta del proveedor no cuentan como intento.
-    const recent = (await this.runRepository.findByIssue(project.id, issue.number, maxAttempts * 4)).filter(
-      (previous) => previous.outcome !== RUN_OUTCOME.AGENT_UNAVAILABLE,
+    const recent = (
+      await this.runRepository.findByIssue(
+        project.id,
+        issue.number,
+        maxAttempts * 4,
+      )
+    ).filter((previous) => previous.outcome !== RUN_OUTCOME.AGENT_UNAVAILABLE);
+    const attempts = countLeading(recent, (previous) =>
+      RunOutcome.isRecoverableFailure(previous.outcome),
     );
-    const attempts = countLeading(recent, (previous) => RunOutcome.isRecoverableFailure(previous.outcome));
 
     if (attempts < maxAttempts) {
       await this.issueBoardService.transition(
@@ -227,15 +292,19 @@ export class ConcludeIssueRunUseCase {
     const phase = ProjectPhase.from(project.phase);
 
     if (outcome.productionReady) {
-      const open = (await this.issueBoardService.openIssues(project, true)).filter(
-        (other) => other.number !== issue.number,
-      );
+      const open = (
+        await this.issueBoardService.openIssues(project, true)
+      ).filter((other) => other.number !== issue.number);
       const checks = evaluateProductionReadiness({
         testsRan: report.verify?.ran === true,
         testsOk: report.verify?.ok === true,
         testCommand: report.verify?.command ?? null,
         readme: await this.workspace.readFile(project.directory, 'README.md'),
-        hasVision: (await this.workspace.readFile(project.directory, 'docs/vision.md')) !== null,
+        hasVision:
+          (await this.workspace.readFile(
+            project.directory,
+            'docs/vision.md',
+          )) !== null,
         openIssues: open,
       });
 
@@ -246,9 +315,15 @@ export class ConcludeIssueRunUseCase {
         return this.advance(project, ProjectPhase.maintenance());
       }
 
-      created.push(await this.issueBoardService.create(project, readinessFixIssue(checks)));
-      notes.push(`El planificador lo declaró listo, pero el checklist falla:\n${formatReadinessChecks(checks)}`);
-      return phase.value === 'planning' ? this.advance(project, ProjectPhase.building()) : project;
+      created.push(
+        await this.issueBoardService.create(project, readinessFixIssue(checks)),
+      );
+      notes.push(
+        `El planificador lo declaró listo, pero el checklist falla:\n${formatReadinessChecks(checks)}`,
+      );
+      return phase.value === 'planning'
+        ? this.advance(project, ProjectPhase.building())
+        : project;
     }
 
     let current = project;
@@ -257,8 +332,13 @@ export class ConcludeIssueRunUseCase {
       notes.push('Fase del proyecto: **building**.');
     }
     if (created.length === 0 && phase.opensFollowUpIssues()) {
-      notes.push('El planificador no propuso trabajo ni declaró el producto listo: **pauso el autopilot** hasta que decidas.');
-      current = await this.pause(current, 'El planificador no propuso trabajo ni declaró el producto listo.');
+      notes.push(
+        'El planificador no propuso trabajo ni declaró el producto listo: **pauso el autopilot** hasta que decidas.',
+      );
+      current = await this.pause(
+        current,
+        'El planificador no propuso trabajo ni declaró el producto listo.',
+      );
     }
     return current;
   }
@@ -266,13 +346,23 @@ export class ConcludeIssueRunUseCase {
   /** N corridas seguidas sin publicar nada pausan el proyecto (posible bucle). */
   private async idleGuard(project: ProjectPrimitives): Promise<void> {
     const { maxIdleRuns } = this.settings.orchestrator;
-    const recent = await this.runRepository.findByProject(project.id, maxIdleRuns);
+    const recent = await this.runRepository.findByProject(
+      project.id,
+      maxIdleRuns,
+    );
     if (
       recent.length >= maxIdleRuns &&
-      recent.every((run) => run.outcome === RUN_OUTCOME.DONE && run.commitSha === null)
+      recent.every(
+        (run) => run.outcome === RUN_OUTCOME.DONE && run.commitSha === null,
+      )
     ) {
-      await this.pause(project, `${maxIdleRuns} corridas seguidas sin cambios: posible bucle.`);
-      this.logger.warn(`${project.slug}: autopilot pausado por ${maxIdleRuns} corridas sin cambios`);
+      await this.pause(
+        project,
+        `${maxIdleRuns} corridas seguidas sin cambios: posible bucle.`,
+      );
+      this.logger.warn(
+        `${project.slug}: autopilot pausado por ${maxIdleRuns} corridas sin cambios`,
+      );
     }
   }
 
@@ -281,10 +371,15 @@ export class ConcludeIssueRunUseCase {
     parent: IssuePrimitives,
     result: IssueResult,
   ): Promise<number[]> {
-    const open = (await this.issueBoardService.openIssues(project, true)).filter(
-      (other) => other.number !== parent.number,
+    const open = (
+      await this.issueBoardService.openIssues(project, true)
+    ).filter((other) => other.number !== parent.number);
+    const planned = planNewIssues(
+      result.nextIssues,
+      open,
+      this.settings.orchestrator.maxOpenIssues,
+      parent.number,
     );
-    const planned = planNewIssues(result.nextIssues, open, this.settings.orchestrator.maxOpenIssues, parent.number);
     const created: number[] = [];
     for (const issue of planned) {
       created.push(await this.issueBoardService.create(project, issue));
@@ -292,17 +387,29 @@ export class ConcludeIssueRunUseCase {
     return created;
   }
 
-  private async advance(project: ProjectPrimitives, phase: ProjectPhase): Promise<ProjectPrimitives> {
-    const advanced = await this.saveAutomatic(Project.fromPrimitives(project).advanceTo(phase));
+  private async advance(
+    project: ProjectPrimitives,
+    phase: ProjectPhase,
+  ): Promise<ProjectPrimitives> {
+    const advanced = await this.saveAutomatic(
+      Project.fromPrimitives(project).advanceTo(phase),
+    );
     await this.runExecutionService.recordPhase(advanced);
     return advanced;
   }
 
-  private async pause(project: ProjectPrimitives, reason: string): Promise<ProjectPrimitives> {
-    return this.saveAutomatic(Project.fromPrimitives(project).pauseAutopilot(reason));
+  private async pause(
+    project: ProjectPrimitives,
+    reason: string,
+  ): Promise<ProjectPrimitives> {
+    return this.saveAutomatic(
+      Project.fromPrimitives(project).pauseAutopilot(reason),
+    );
   }
 
-  private async saveAutomatic(project: ProjectPrimitives): Promise<ProjectPrimitives> {
+  private async saveAutomatic(
+    project: ProjectPrimitives,
+  ): Promise<ProjectPrimitives> {
     await this.projectPersistenceService.save(project);
     this.events.emit('project.updated', project.slug, {
       phase: project.phase,
@@ -313,7 +420,10 @@ export class ConcludeIssueRunUseCase {
   }
 }
 
-function countLeading<T>(items: readonly T[], predicate: (item: T) => boolean): number {
+function countLeading<T>(
+  items: readonly T[],
+  predicate: (item: T) => boolean,
+): number {
   let count = 0;
   for (const item of items) {
     if (!predicate(item)) break;

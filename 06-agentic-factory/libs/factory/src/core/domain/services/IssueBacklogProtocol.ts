@@ -18,12 +18,36 @@ export const FACTORY_LABELS: ReadonlyArray<{
   color: string;
   description: string;
 }> = [
-  { name: 'factory:ready', color: '0e8a16', description: 'Listo para que lo tome un agente' },
-  { name: 'factory:in-progress', color: '1d76db', description: 'Un agente lo está trabajando' },
-  { name: 'factory:needs-human', color: 'fbca04', description: 'Pausado: necesita a una persona' },
-  { name: 'factory:review', color: 'd93f0b', description: 'Terminado con algo que revisar' },
-  { name: 'factory:blocked', color: 'b60205', description: 'Depende de otro issue abierto' },
-  { name: IGNORE_LABEL, color: 'ededed', description: 'La fábrica no toca este issue' },
+  {
+    name: 'factory:ready',
+    color: '0e8a16',
+    description: 'Listo para que lo tome un agente',
+  },
+  {
+    name: 'factory:in-progress',
+    color: '1d76db',
+    description: 'Un agente lo está trabajando',
+  },
+  {
+    name: 'factory:needs-human',
+    color: 'fbca04',
+    description: 'Pausado: necesita a una persona',
+  },
+  {
+    name: 'factory:review',
+    color: 'd93f0b',
+    description: 'Terminado con algo que revisar',
+  },
+  {
+    name: 'factory:blocked',
+    color: 'b60205',
+    description: 'Depende de otro issue abierto',
+  },
+  {
+    name: IGNORE_LABEL,
+    color: 'ededed',
+    description: 'La fábrica no toca este issue',
+  },
   { name: 'type:feature', color: 'a2eeef', description: 'Funcionalidad' },
   { name: 'type:bug', color: 'ee0701', description: 'Error' },
   { name: 'type:docs', color: '0075ca', description: 'Documentación' },
@@ -32,8 +56,16 @@ export const FACTORY_LABELS: ReadonlyArray<{
   { name: 'priority:p1', color: 'd93f0b', description: 'Alta' },
   { name: 'priority:p2', color: 'fbca04', description: 'Media' },
   { name: 'priority:p3', color: 'c5def5', description: 'Baja' },
-  { name: 'role:discovery', color: '5319e7', description: 'Agente de descubrimiento (define el producto)' },
-  { name: 'role:planner', color: '7057ff', description: 'Agente planificador (docs y backlog)' },
+  {
+    name: 'role:discovery',
+    color: '5319e7',
+    description: 'Agente de descubrimiento (define el producto)',
+  },
+  {
+    name: 'role:planner',
+    color: '7057ff',
+    description: 'Agente planificador (docs y backlog)',
+  },
 ];
 
 /** Etiquetas de un issue nuevo listo para la fábrica. */
@@ -69,10 +101,14 @@ export function pickNextIssue(
 }
 
 /** Issues sin estado de la fábrica: los abrió una persona y hay que tomarlos. */
-export function untriaged(issues: readonly IssuePrimitives[]): IssuePrimitives[] {
+export function untriaged(
+  issues: readonly IssuePrimitives[],
+): IssuePrimitives[] {
   return issues.filter(
     (issue) =>
-      !issue.labels.some((label) => label.startsWith(ISSUE_STATUS_LABEL_PREFIX)),
+      !issue.labels.some((label) =>
+        label.startsWith(ISSUE_STATUS_LABEL_PREFIX),
+      ),
   );
 }
 
@@ -80,7 +116,9 @@ export function untriaged(issues: readonly IssuePrimitives[]): IssuePrimitives[]
 export function activeIssues(
   issues: readonly IssuePrimitives[],
 ): IssuePrimitives[] {
-  return issues.filter((issue) => IssueStatus.fromLabels(issue.labels) !== null);
+  return issues.filter(
+    (issue) => IssueStatus.fromLabels(issue.labels) !== null,
+  );
 }
 
 /**
@@ -136,7 +174,11 @@ export function backlogReviewIssue(): NewIssuePrimitives {
       '- Si falta trabajo para el MVP o hay bugs conocidos, propón los issues.',
       '- Si el producto ya cumple el checklist production-ready, márcalo (productionReady: true).',
     ].join('\n'),
-    labels: readyIssueLabels('chore', IssuePriority.from('p1'), IssueRole.planner()),
+    labels: readyIssueLabels(
+      'chore',
+      IssuePriority.from('p1'),
+      IssueRole.planner(),
+    ),
   };
 }
 
@@ -145,7 +187,11 @@ export function discoveryIssue(idea: string): NewIssuePrimitives {
   return {
     title: 'Definir el producto (descubrimiento)',
     body: ['Idea del humano:', '', idea.trim()].join('\n'),
-    labels: readyIssueLabels('docs', IssuePriority.from('p0'), IssueRole.discovery()),
+    labels: readyIssueLabels(
+      'docs',
+      IssuePriority.from('p0'),
+      IssueRole.discovery(),
+    ),
   };
 }
 

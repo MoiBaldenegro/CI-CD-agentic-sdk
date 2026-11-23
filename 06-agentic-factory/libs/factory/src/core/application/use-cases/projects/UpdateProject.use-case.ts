@@ -15,7 +15,10 @@ export class UpdateProjectUseCase {
     private readonly runExecutionService: RunExecutionServicePort,
   ) {}
 
-  async execute(slug: string, change: ProjectSettingsChange): Promise<ProjectPrimitives> {
+  async execute(
+    slug: string,
+    change: ProjectSettingsChange,
+  ): Promise<ProjectPrimitives> {
     const current = await this.projectPersistenceService.getBySlug(slug);
     const updated = Project.fromPrimitives(current).changeSettings(change);
 
@@ -25,7 +28,8 @@ export class UpdateProjectUseCase {
       autopilot: updated.autopilot,
       agent: updated.agent,
     });
-    if (updated.phase !== current.phase) await this.runExecutionService.recordPhase(updated);
+    if (updated.phase !== current.phase)
+      await this.runExecutionService.recordPhase(updated);
     return updated;
   }
 }

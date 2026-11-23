@@ -8,7 +8,10 @@ export class GetIssueCommentsUseCase {
     private readonly issueBoardService: IssueBoardServicePort,
   ) {}
 
-  async execute(slug: string, number: number): Promise<IssueCommentPrimitives[]> {
+  async execute(
+    slug: string,
+    number: number,
+  ): Promise<IssueCommentPrimitives[]> {
     const project = await this.projectPersistenceService.getBySlug(slug);
     return this.issueBoardService.comments(project, number);
   }

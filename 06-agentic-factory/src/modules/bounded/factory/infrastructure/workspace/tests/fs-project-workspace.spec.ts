@@ -1,5 +1,16 @@
-import { HANDOFF_FILE, MEMORY_FILE, PROJECT_FILE, RESULT_FILE } from 'lib/factory';
-import { mkdirSync, mkdtempSync, readFileSync, rmSync, writeFileSync } from 'node:fs';
+import {
+  HANDOFF_FILE,
+  MEMORY_FILE,
+  PROJECT_FILE,
+  RESULT_FILE,
+} from 'lib/factory';
+import {
+  mkdirSync,
+  mkdtempSync,
+  readFileSync,
+  rmSync,
+  writeFileSync,
+} from 'node:fs';
 import { tmpdir } from 'node:os';
 import { dirname, join, resolve } from 'node:path';
 import { AGENT_WORK_ROOT } from '../../../../../../global/agent.config';
@@ -7,12 +18,17 @@ import { FsProjectWorkspace, resolveInside } from '../fs-project-workspace';
 
 describe('resolveInside', () => {
   it('resuelve rutas dentro de work-directory', () => {
-    expect(resolveInside('mi-proyecto')).toBe(resolve(AGENT_WORK_ROOT, 'mi-proyecto'));
+    expect(resolveInside('mi-proyecto')).toBe(
+      resolve(AGENT_WORK_ROOT, 'mi-proyecto'),
+    );
   });
 
-  it.each(['..', '../otro', '../../etc', resolve('/'), '.', ''])('rechaza %p', (path) => {
-    expect(() => resolveInside(path)).toThrow(/fuera de/);
-  });
+  it.each(['..', '../otro', '../../etc', resolve('/'), '.', ''])(
+    'rechaza %p',
+    (path) => {
+      expect(() => resolveInside(path)).toThrow(/fuera de/);
+    },
+  );
 });
 
 describe('FsProjectWorkspace', () => {
@@ -53,9 +69,13 @@ describe('FsProjectWorkspace', () => {
     ]);
 
     await workspace.writeSecret('app', 'OTRO', null);
-    expect([...(await workspace.readSecrets('app')).keys()]).toEqual(['API_TOKEN']);
+    expect([...(await workspace.readSecrets('app')).keys()]).toEqual([
+      'API_TOKEN',
+    ]);
     expect(file('.gitignore')).toContain('.env\n');
-    await expect(workspace.writeSecret('app', 'mal nombre', 'x')).rejects.toThrow();
+    await expect(
+      workspace.writeSecret('app', 'mal nombre', 'x'),
+    ).rejects.toThrow();
     await expect(workspace.writeSecret('app', 'OK', 'a\nb')).rejects.toThrow();
   });
 
@@ -70,7 +90,9 @@ describe('FsProjectWorkspace', () => {
 
   it('no lee archivos fuera del proyecto', async () => {
     await workspace.prepare('app', { name: 'x', phase: 'building' });
-    await expect(workspace.readFile('app', '../otro/secreto')).rejects.toThrow(/fuera de/);
+    await expect(workspace.readFile('app', '../otro/secreto')).rejects.toThrow(
+      /fuera de/,
+    );
     expect(() => workspace.resolve('../fuera')).toThrow(/fuera de/);
   });
 });

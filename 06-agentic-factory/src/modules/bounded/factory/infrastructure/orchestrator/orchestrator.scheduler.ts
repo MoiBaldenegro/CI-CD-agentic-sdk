@@ -4,13 +4,18 @@ import {
   OnApplicationBootstrap,
   OnApplicationShutdown,
 } from '@nestjs/common';
-import { OrchestratorApplicationService, RunApplicationService } from 'lib/factory';
+import {
+  OrchestratorApplicationService,
+  RunApplicationService,
+} from 'lib/factory';
 
 const FIRST_TICK_DELAY_MS = 2_000;
 
 /** Dispara el bucle de la fábrica cada POLL_INTERVAL_MS. */
 @Injectable()
-export class OrchestratorScheduler implements OnApplicationBootstrap, OnApplicationShutdown {
+export class OrchestratorScheduler
+  implements OnApplicationBootstrap, OnApplicationShutdown
+{
   private readonly logger = new Logger(OrchestratorScheduler.name);
   private timer: NodeJS.Timeout | null = null;
 

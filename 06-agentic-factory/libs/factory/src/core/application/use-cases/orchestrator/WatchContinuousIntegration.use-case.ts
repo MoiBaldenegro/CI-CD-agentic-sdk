@@ -1,6 +1,9 @@
 import { Logger } from '@nestjs/common';
 import type { NewIssuePrimitives } from '../../../domain/Issue.entity.js';
-import { requireRepository, type ProjectPrimitives } from '../../../domain/Project.entity.js';
+import {
+  requireRepository,
+  type ProjectPrimitives,
+} from '../../../domain/Project.entity.js';
 import type {
   ContinuousIntegration,
   FailingWorkflowRun,
@@ -39,15 +42,25 @@ export class WatchContinuousIntegrationUseCase {
     if (this.now() - last < CI_CHECK_INTERVAL_MS) return [];
     this.lastCheck.set(project.id, this.now());
 
-    const failing = await this.continuousIntegration.failingRuns(requireRepository(project));
+    const failing = await this.continuousIntegration.failingRuns(
+      requireRepository(project),
+    );
     if (failing.length === 0) return [];
 
     const open = await this.issueBoardService.openIssues(project);
     const created: number[] = [];
     for (const run of failing) {
-      if (open.some((issue) => issue.body.includes(ciIssueMarker(run.workflow)))) continue;
-      const number = await this.issueBoardService.create(project, ciFailureIssue(run));
-      this.logger.warn(`${project.slug}: CI «${run.workflow}» en rojo → #${number}`);
+      if (
+        open.some((issue) => issue.body.includes(ciIssueMarker(run.workflow)))
+      )
+        continue;
+      const number = await this.issueBoardService.create(
+        project,
+        ciFailureIssue(run),
+      );
+      this.logger.warn(
+        `${project.slug}: CI «${run.workflow}» en rojo → #${number}`,
+      );
       created.push(number);
     }
     return created;

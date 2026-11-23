@@ -1,7 +1,4 @@
-import type {
-  IssuePrimitives,
-  NewIssuePrimitives,
-} from '../Issue.entity.js';
+import type { IssuePrimitives, NewIssuePrimitives } from '../Issue.entity.js';
 import { IssuePriority } from '../value-objects/issue/IssuePriority.vo.js';
 import { readyIssueLabels } from './IssueBacklogProtocol.js';
 
@@ -48,7 +45,10 @@ export function evaluateProductionReadiness(
     {
       name: 'README con instrucciones',
       ok: readme.trim().length >= MIN_README_CHARS,
-      detail: facts.readme === null ? 'falta README.md' : `${readme.length} caracteres`,
+      detail:
+        facts.readme === null
+          ? 'falta README.md'
+          : `${readme.length} caracteres`,
     },
     {
       name: 'Visión documentada',
@@ -71,7 +71,9 @@ export function formatReadinessChecks(
   checks: readonly ReadinessCheck[],
 ): string {
   return checks
-    .map((check) => `- ${check.ok ? '✅' : '❌'} ${check.name} (${check.detail})`)
+    .map(
+      (check) => `- ${check.ok ? '✅' : '❌'} ${check.name} (${check.detail})`,
+    )
     .join('\n');
 }
 

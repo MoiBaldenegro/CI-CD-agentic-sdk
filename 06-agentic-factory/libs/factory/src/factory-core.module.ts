@@ -85,30 +85,48 @@ function factory<T>(
 function createProviders(): Provider[] {
   return [
     // Servicios de dominio
-    factory(ProjectPersistenceService, [CORE_OPTIONS], (o: Options) =>
-      new ProjectPersistenceService(o.projectRepository),
+    factory(
+      ProjectPersistenceService,
+      [CORE_OPTIONS],
+      (o: Options) => new ProjectPersistenceService(o.projectRepository),
     ),
-    factory(IssueBoardService, [CORE_OPTIONS], (o: Options) =>
-      new IssueBoardService(o.issueTracker, o.eventPublisher),
+    factory(
+      IssueBoardService,
+      [CORE_OPTIONS],
+      (o: Options) => new IssueBoardService(o.issueTracker, o.eventPublisher),
     ),
-    factory(RunExecutionService, [CORE_OPTIONS], (o: Options) =>
-      new RunExecutionService(
-        o.runRepository,
-        o.agentGateway,
-        o.repositoryHost,
-        o.projectWorkspace,
-        o.projectVerifier,
-        o.runEventStream,
-        o.eventPublisher,
-      ),
+    factory(
+      RunExecutionService,
+      [CORE_OPTIONS],
+      (o: Options) =>
+        new RunExecutionService(
+          o.runRepository,
+          o.agentGateway,
+          o.repositoryHost,
+          o.projectWorkspace,
+          o.projectVerifier,
+          o.runEventStream,
+          o.eventPublisher,
+        ),
     ),
 
     // Proyectos
     factory(
       CreateProjectUseCase,
       [CORE_OPTIONS, ProjectPersistenceService, IssueBoardService],
-      (o: Options, persistence: ProjectPersistenceService, board: IssueBoardService) =>
-        new CreateProjectUseCase(persistence, board, o.repositoryHost, o.projectWorkspace, o.eventPublisher, o.settings),
+      (
+        o: Options,
+        persistence: ProjectPersistenceService,
+        board: IssueBoardService,
+      ) =>
+        new CreateProjectUseCase(
+          persistence,
+          board,
+          o.repositoryHost,
+          o.projectWorkspace,
+          o.eventPublisher,
+          o.settings,
+        ),
     ),
     factory(
       CreateProjectFromIdeaUseCase,
@@ -116,17 +134,26 @@ function createProviders(): Provider[] {
       (create: CreateProjectUseCase, board: IssueBoardService) =>
         new CreateProjectFromIdeaUseCase(create, board),
     ),
-    factory(GetProjectUseCase, [ProjectPersistenceService], (persistence: ProjectPersistenceService) =>
-      new GetProjectUseCase(persistence),
+    factory(
+      GetProjectUseCase,
+      [ProjectPersistenceService],
+      (persistence: ProjectPersistenceService) =>
+        new GetProjectUseCase(persistence),
     ),
-    factory(ListProjectsUseCase, [ProjectPersistenceService], (persistence: ProjectPersistenceService) =>
-      new ListProjectsUseCase(persistence),
+    factory(
+      ListProjectsUseCase,
+      [ProjectPersistenceService],
+      (persistence: ProjectPersistenceService) =>
+        new ListProjectsUseCase(persistence),
     ),
     factory(
       UpdateProjectUseCase,
       [CORE_OPTIONS, ProjectPersistenceService, RunExecutionService],
-      (o: Options, persistence: ProjectPersistenceService, execution: RunExecutionService) =>
-        new UpdateProjectUseCase(persistence, o.eventPublisher, execution),
+      (
+        o: Options,
+        persistence: ProjectPersistenceService,
+        execution: RunExecutionService,
+      ) => new UpdateProjectUseCase(persistence, o.eventPublisher, execution),
     ),
     factory(
       ListProjectSecretsUseCase,
@@ -138,7 +165,11 @@ function createProviders(): Provider[] {
       SetProjectSecretUseCase,
       [CORE_OPTIONS, ProjectPersistenceService],
       (o: Options, persistence: ProjectPersistenceService) =>
-        new SetProjectSecretUseCase(persistence, o.projectWorkspace, o.eventPublisher),
+        new SetProjectSecretUseCase(
+          persistence,
+          o.projectWorkspace,
+          o.eventPublisher,
+        ),
     ),
 
     // Issues
@@ -177,10 +208,16 @@ function createProviders(): Provider[] {
     factory(
       StartRunUseCase,
       [ProjectPersistenceService, RunExecutionService],
-      (persistence: ProjectPersistenceService, execution: RunExecutionService) =>
-        new StartRunUseCase(persistence, execution),
+      (
+        persistence: ProjectPersistenceService,
+        execution: RunExecutionService,
+      ) => new StartRunUseCase(persistence, execution),
     ),
-    factory(GetRunUseCase, [CORE_OPTIONS], (o: Options) => new GetRunUseCase(o.runRepository)),
+    factory(
+      GetRunUseCase,
+      [CORE_OPTIONS],
+      (o: Options) => new GetRunUseCase(o.runRepository),
+    ),
     factory(
       ListProjectRunsUseCase,
       [CORE_OPTIONS, ProjectPersistenceService],
@@ -190,22 +227,35 @@ function createProviders(): Provider[] {
     factory(
       GetRunEventsUseCase,
       [CORE_OPTIONS, GetRunUseCase],
-      (o: Options, getRun: GetRunUseCase) => new GetRunEventsUseCase(getRun, o.runRepository),
+      (o: Options, getRun: GetRunUseCase) =>
+        new GetRunEventsUseCase(getRun, o.runRepository),
     ),
-    factory(CancelRunUseCase, [RunExecutionService], (execution: RunExecutionService) =>
-      new CancelRunUseCase(execution),
+    factory(
+      CancelRunUseCase,
+      [RunExecutionService],
+      (execution: RunExecutionService) => new CancelRunUseCase(execution),
     ),
-    factory(InterruptStaleRunsUseCase, [RunExecutionService], (execution: RunExecutionService) =>
-      new InterruptStaleRunsUseCase(execution),
+    factory(
+      InterruptStaleRunsUseCase,
+      [RunExecutionService],
+      (execution: RunExecutionService) =>
+        new InterruptStaleRunsUseCase(execution),
     ),
 
     // Orquestador
-    factory(GetRateLimitPauseUseCase, [CORE_OPTIONS], (o: Options) =>
-      new GetRateLimitPauseUseCase(o.runRepository, o.settings),
+    factory(
+      GetRateLimitPauseUseCase,
+      [CORE_OPTIONS],
+      (o: Options) => new GetRateLimitPauseUseCase(o.runRepository, o.settings),
     ),
     factory(
       ConcludeIssueRunUseCase,
-      [CORE_OPTIONS, ProjectPersistenceService, IssueBoardService, RunExecutionService],
+      [
+        CORE_OPTIONS,
+        ProjectPersistenceService,
+        IssueBoardService,
+        RunExecutionService,
+      ],
       (
         o: Options,
         persistence: ProjectPersistenceService,
@@ -263,8 +313,18 @@ function createProviders(): Provider[] {
     factory(
       GetFactoryStateUseCase,
       [CORE_OPTIONS, ProjectPersistenceService, GetRateLimitPauseUseCase],
-      (o: Options, persistence: ProjectPersistenceService, pause: GetRateLimitPauseUseCase) =>
-        new GetFactoryStateUseCase(persistence, o.runRepository, pause, o.eventPublisher, o.settings),
+      (
+        o: Options,
+        persistence: ProjectPersistenceService,
+        pause: GetRateLimitPauseUseCase,
+      ) =>
+        new GetFactoryStateUseCase(
+          persistence,
+          o.runRepository,
+          pause,
+          o.eventPublisher,
+          o.settings,
+        ),
     ),
     factory(
       GetInboxUseCase,
@@ -323,7 +383,15 @@ function createProviders(): Provider[] {
         state: GetFactoryStateUseCase,
         inbox: GetInboxUseCase,
         execution: RunExecutionService,
-      ) => new OrchestratorApplicationService(tick, pause, state, inbox, execution, o.settings),
+      ) =>
+        new OrchestratorApplicationService(
+          tick,
+          pause,
+          state,
+          inbox,
+          execution,
+          o.settings,
+        ),
     ),
   ];
 }
@@ -333,7 +401,10 @@ export class FactoryCoreModule {
   static register(options: FactoryCoreModuleOptions): DynamicModule {
     return {
       module: FactoryCoreModule,
-      providers: [{ provide: CORE_OPTIONS, useValue: options }, ...createProviders()],
+      providers: [
+        { provide: CORE_OPTIONS, useValue: options },
+        ...createProviders(),
+      ],
       exports: exportedProviders,
     };
   }

@@ -55,12 +55,27 @@ export class InfrastructureModule {
       module: InfrastructureModule,
       providers: [
         ...repositoryProviders(persistence),
-        { provide: AGENT_GATEWAY, useFactory: () => new CliAgentGateway(agents) },
+        {
+          provide: AGENT_GATEWAY,
+          useFactory: () => new CliAgentGateway(agents),
+        },
         { provide: ISSUE_TRACKER, useClass: GhCliIssueTracker },
-        { provide: CONTINUOUS_INTEGRATION, useClass: GhCliContinuousIntegration },
-        { provide: REPOSITORY_HOST, useFactory: () => new GhCliRepositoryHost() },
-        { provide: PROJECT_WORKSPACE, useFactory: () => new FsProjectWorkspace() },
-        { provide: PROJECT_VERIFIER, useFactory: () => new NpmProjectVerifier() },
+        {
+          provide: CONTINUOUS_INTEGRATION,
+          useClass: GhCliContinuousIntegration,
+        },
+        {
+          provide: REPOSITORY_HOST,
+          useFactory: () => new GhCliRepositoryHost(),
+        },
+        {
+          provide: PROJECT_WORKSPACE,
+          useFactory: () => new FsProjectWorkspace(),
+        },
+        {
+          provide: PROJECT_VERIFIER,
+          useFactory: () => new NpmProjectVerifier(),
+        },
         { provide: FACTORY_EVENT_PUBLISHER, useClass: InMemoryFactoryEventBus },
         { provide: RUN_EVENT_STREAM, useClass: InMemoryRunEventStream },
         { provide: FACTORY_SETTINGS, useFactory: resolveFactorySettings },

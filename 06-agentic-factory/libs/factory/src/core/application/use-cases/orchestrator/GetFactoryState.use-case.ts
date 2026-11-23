@@ -6,7 +6,10 @@ import type {
 } from '../../../domain/outbound/FactoryEventPublisher.port.js';
 import type { RunRepository } from '../../../domain/outbound/RunRepository.port.js';
 import type { ProjectPersistenceServicePort } from '../../../domain/services/contracts/ProjectPersistenceService.port.js';
-import type { FactorySettings, OrchestratorSettings } from '../../FactorySettings.js';
+import type {
+  FactorySettings,
+  OrchestratorSettings,
+} from '../../FactorySettings.js';
 import type { GetRateLimitPauseUseCase } from './GetRateLimitPause.use-case.js';
 
 /** Tope de corridas en 24 h móviles; `freesAt` = cuándo vuelve a haber hueco si está lleno. */
@@ -45,26 +48,36 @@ export class GetFactoryStateUseCase {
       this.runRepository.findRunning(),
       this.getRateLimitPause.execute(),
     ]);
-    const quotas = await Promise.all(projects.map((project) => this.quota(project)));
+    const quotas = await Promise.all(
+      projects.map((project) => this.quota(project)),
+    );
     return {
       projects,
       activeRuns,
       pause,
       config: this.settings.orchestrator,
       recentEvents: this.events.latest(RECENT_EVENTS),
-      dailyRuns: Object.fromEntries(projects.map((project, i) => [project.slug, quotas[i]!])),
+      dailyRuns: Object.fromEntries(
+        projects.map((project, i) => [project.slug, quotas[i]!]),
+      ),
     };
   }
 
   private async quota(project: ProjectPrimitives): Promise<DailyRunQuota> {
     const limit = this.settings.orchestrator.maxRunsPerProjectPerDay;
-    const starts = await this.runRepository.startTimesSince(project.id, new Date(this.now() - DAY_MS));
+    const starts = await this.runRepository.startTimesSince(
+      project.id,
+      new Date(this.now() - DAY_MS),
+    );
     // Hay hueco cuando la corrida que deja la cuenta en el tope sale de la ventana.
-    const blocking = starts.length >= limit ? starts[starts.length - limit] : undefined;
+    const blocking =
+      starts.length >= limit ? starts[starts.length - limit] : undefined;
     return {
       used: starts.length,
       limit,
-      freesAt: blocking ? new Date(blocking.getTime() + DAY_MS).toISOString() : null,
+      freesAt: blocking
+        ? new Date(blocking.getTime() + DAY_MS).toISOString()
+        : null,
     };
   }
 }

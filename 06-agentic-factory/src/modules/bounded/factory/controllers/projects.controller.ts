@@ -1,4 +1,15 @@
-import { Body, Controller, Get, HttpCode, HttpStatus, Param, Patch, Post, Put, Query } from '@nestjs/common';
+import {
+  Body,
+  Controller,
+  Get,
+  HttpCode,
+  HttpStatus,
+  Param,
+  Patch,
+  Post,
+  Put,
+  Query,
+} from '@nestjs/common';
 import {
   ProjectApplicationService,
   ProjectName,
@@ -94,7 +105,10 @@ export class ProjectsController {
 
   /** Issue listo para la fábrica, desde el dashboard. */
   @Post(':slug/issues')
-  createIssue(@Param('slug') slug: string, @Body() body: CreateIssueRequest = {}) {
+  createIssue(
+    @Param('slug') slug: string,
+    @Body() body: CreateIssueRequest = {},
+  ) {
     return this.projectApplicationService.createIssue(slug, {
       title: requiredText(body.title, 'title'),
       body: optionalText(body.body, 'body') ?? '',
@@ -105,7 +119,10 @@ export class ProjectsController {
 
   @Get(':slug/issues/:number/comments')
   issueComments(@Param('slug') slug: string, @Param('number') number: string) {
-    return this.projectApplicationService.issueComments(slug, issueNumberOf(number));
+    return this.projectApplicationService.issueComments(
+      slug,
+      issueNumberOf(number),
+    );
   }
 
   /** Bandeja "te necesitan": responde (comentario opcional) y el issue vuelve a la cola. */

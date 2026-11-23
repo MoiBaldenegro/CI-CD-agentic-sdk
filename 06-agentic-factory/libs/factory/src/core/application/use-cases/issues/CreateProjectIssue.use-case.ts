@@ -22,7 +22,10 @@ export class CreateProjectIssueUseCase {
     private readonly issueBoardService: IssueBoardServicePort,
   ) {}
 
-  async execute(slug: string, command: CreateProjectIssueCommand): Promise<{ number: number }> {
+  async execute(
+    slug: string,
+    command: CreateProjectIssueCommand,
+  ): Promise<{ number: number }> {
     const title = command.title.trim();
     if (title.length === 0 || title.length > MAX_TITLE) {
       throw new DomainValidationError(

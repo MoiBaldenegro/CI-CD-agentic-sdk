@@ -78,7 +78,10 @@ export class OpenCodeCliAgentAdapter implements CliAgentRunner {
             instructions: [instructionsPath],
             // Sin humano para aprobar: fuera del proyecto se deniega.
             // git que escribe historia o remotos lo hace la fábrica, no el agente.
-            permission: { external_directory: 'deny', bash: OPENCODE_BASH_PERMISSIONS },
+            permission: {
+              external_directory: 'deny',
+              bash: OPENCODE_BASH_PERMISSIONS,
+            },
           }),
         },
         timeoutMs: request.timeoutMs,
@@ -103,8 +106,8 @@ export class OpenCodeCliAgentAdapter implements CliAgentRunner {
           error: process_.stalled
             ? `Sin actividad del agente durante ${request.idleTimeoutMs} ms: el proveedor no responde`
             : process_.timedOut
-            ? `Excedió el tiempo máximo de ${request.timeoutMs} ms`
-            : 'Corrida cancelada',
+              ? `Excedió el tiempo máximo de ${request.timeoutMs} ms`
+              : 'Corrida cancelada',
           timedOut: process_.timedOut,
           stalled: process_.stalled,
         };
@@ -132,7 +135,7 @@ export class OpenCodeCliAgentAdapter implements CliAgentRunner {
               .filter(Boolean)
               .join('\n') || `opencode terminó con código ${process_.exitCode}`,
         timedOut: false,
-      stalled: false,
+        stalled: false,
       };
     } finally {
       await rm(instructionsDir, { recursive: true, force: true });

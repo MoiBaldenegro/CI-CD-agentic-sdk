@@ -25,7 +25,12 @@ export class ProjectOrmEntity {
   @Column({ name: 'repo_url', type: 'varchar', length: 300, nullable: true })
   repoUrl!: string | null;
 
-  @Column({ name: 'base_branch', type: 'varchar', length: 100, default: 'main' })
+  @Column({
+    name: 'base_branch',
+    type: 'varchar',
+    length: 100,
+    default: 'main',
+  })
   baseBranch!: string;
 
   @Column({ type: 'boolean', default: false })

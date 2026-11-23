@@ -24,7 +24,8 @@ import { renderDashboard } from './dashboard.page';
 export class FactoryController {
   constructor(
     private readonly orchestratorApplicationService: OrchestratorApplicationService,
-    @Inject(FACTORY_EVENT_PUBLISHER) private readonly events: FactoryEventPublisher,
+    @Inject(FACTORY_EVENT_PUBLISHER)
+    private readonly events: FactoryEventPublisher,
   ) {}
 
   /** El HTML es público; los datos pasan por la API con su guard. */
@@ -50,7 +51,9 @@ export class FactoryController {
   @Sse('events')
   stream(): Observable<MessageEvent> {
     return new Observable<MessageEvent>((subscriber) =>
-      this.events.subscribe((event: FactoryEvent) => subscriber.next({ type: event.type, data: event })),
+      this.events.subscribe((event: FactoryEvent) =>
+        subscriber.next({ type: event.type, data: event }),
+      ),
     );
   }
 

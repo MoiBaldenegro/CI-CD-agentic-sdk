@@ -5,17 +5,32 @@ import {
   type IssuePrimitives,
   type NewIssuePrimitives,
 } from '../../../../domain/Issue.entity';
-import { Project, type ProjectPrimitives } from '../../../../domain/Project.entity';
+import {
+  Project,
+  type ProjectPrimitives,
+} from '../../../../domain/Project.entity';
 import type { RunPrimitives } from '../../../../domain/Run.entity';
-import type { AgentGateway, AgentSessionOutcome } from '../../../../domain/outbound/AgentGateway.port';
+import type {
+  AgentGateway,
+  AgentSessionOutcome,
+} from '../../../../domain/outbound/AgentGateway.port';
 import type { FactoryEventPublisher } from '../../../../domain/outbound/FactoryEventPublisher.port';
 import type { IssueTracker } from '../../../../domain/outbound/IssueTracker.port';
 import type { ProjectRepository } from '../../../../domain/outbound/ProjectRepository.port';
-import type { ProjectVerifier, VerifyResult } from '../../../../domain/outbound/ProjectVerifier.port';
+import type {
+  ProjectVerifier,
+  VerifyResult,
+} from '../../../../domain/outbound/ProjectVerifier.port';
 import type { ProjectWorkspace } from '../../../../domain/outbound/ProjectWorkspace.port';
-import type { PublishResult, RepositoryHost } from '../../../../domain/outbound/RepositoryHost.port';
+import type {
+  PublishResult,
+  RepositoryHost,
+} from '../../../../domain/outbound/RepositoryHost.port';
 import type { RunEventStream } from '../../../../domain/outbound/RunEventStream.port';
-import type { RateLimitSnapshot, RunRepository } from '../../../../domain/outbound/RunRepository.port';
+import type {
+  RateLimitSnapshot,
+  RunRepository,
+} from '../../../../domain/outbound/RunRepository.port';
 import { IssueBoardService } from '../../../../domain/services/IssueBoardService';
 import { ProjectPersistenceService } from '../../../../domain/services/ProjectPersistenceService';
 import { RunExecutionService } from '../../../../domain/services/RunExecutionService';
@@ -31,7 +46,9 @@ import { RunOrchestratorTickUseCase } from '../RunOrchestratorTick.use-case';
 
 // Dobles en memoria de cada puerto.
 
-type MutableIssue = { -readonly [K in keyof IssuePrimitives]: IssuePrimitives[K] };
+type MutableIssue = {
+  -readonly [K in keyof IssuePrimitives]: IssuePrimitives[K];
+};
 
 class FakeTracker implements IssueTracker {
   readonly open = new Map<number, MutableIssue>();
@@ -46,22 +63,44 @@ class FakeTracker implements IssueTracker {
   }
   async ensureLabels(): Promise<void> {}
   async listOpen(): Promise<IssuePrimitives[]> {
-    return [...this.open.values()].map((issue) => ({ ...issue, labels: [...issue.labels] }));
+    return [...this.open.values()].map((issue) => ({
+      ...issue,
+      labels: [...issue.labels],
+    }));
   }
-  async setStatus(_: RepositoryRef, issue: Pick<IssuePrimitives, 'number'>, status: IssueStatus): Promise<void> {
+  async setStatus(
+    _: RepositoryRef,
+    issue: Pick<IssuePrimitives, 'number'>,
+    status: IssueStatus,
+  ): Promise<void> {
     const current = this.open.get(issue.number)!;
-    current.labels = [...current.labels.filter((l) => !l.startsWith('factory:') || l === 'factory:ignore'), status.label];
+    current.labels = [
+      ...current.labels.filter(
+        (l) => !l.startsWith('factory:') || l === 'factory:ignore',
+      ),
+      status.label,
+    ];
   }
   async comment(_: RepositoryRef, number: number, body: string): Promise<void> {
     this.push(number, `${body}\n\n${FACTORY_MARKER}`, true);
   }
-  async humanComment(_: RepositoryRef, number: number, body: string): Promise<void> {
+  async humanComment(
+    _: RepositoryRef,
+    number: number,
+    body: string,
+  ): Promise<void> {
     this.push(number, body, false);
   }
-  async comments(_: RepositoryRef, number: number): Promise<IssueCommentPrimitives[]> {
+  async comments(
+    _: RepositoryRef,
+    number: number,
+  ): Promise<IssueCommentPrimitives[]> {
     return this.comments_.get(number) ?? [];
   }
-  async close(_: RepositoryRef, issue: Pick<IssuePrimitives, 'number'>): Promise<void> {
+  async close(
+    _: RepositoryRef,
+    issue: Pick<IssuePrimitives, 'number'>,
+  ): Promise<void> {
     this.open.delete(issue.number);
     this.closed.push(issue.number);
   }
@@ -78,7 +117,12 @@ class FakeTracker implements IssueTracker {
   }
   private push(number: number, body: string, fromFactory: boolean) {
     const list = this.comments_.get(number) ?? [];
-    list.push({ author: fromFactory ? 'fabrica' : 'moi', body, createdAt: '', fromFactory });
+    list.push({
+      author: fromFactory ? 'fabrica' : 'moi',
+      body,
+      createdAt: '',
+      fromFactory,
+    });
     this.comments_.set(number, list);
   }
 }
@@ -112,19 +156,26 @@ class FakeRuns implements RunRepository {
     return this.runs.get(id) ?? null;
   }
   private sorted(filter: (run: RunPrimitives) => boolean) {
-    return [...this.runs.values()].filter(filter).sort((a, b) => b.startedAt.localeCompare(a.startedAt));
+    return [...this.runs.values()]
+      .filter(filter)
+      .sort((a, b) => b.startedAt.localeCompare(a.startedAt));
   }
   async findByProject(projectId: string, take: number) {
     return this.sorted((r) => r.projectId === projectId).slice(0, take);
   }
   async findByIssue(projectId: string, issueNumber: number, take: number) {
-    return this.sorted((r) => r.projectId === projectId && r.issueNumber === issueNumber).slice(0, take);
+    return this.sorted(
+      (r) => r.projectId === projectId && r.issueNumber === issueNumber,
+    ).slice(0, take);
   }
   async findRunning() {
     return this.sorted((r) => r.status === 'running');
   }
   async hasRunning(projectId: string) {
-    return this.sorted((r) => r.projectId === projectId && r.status === 'running').length > 0;
+    return (
+      this.sorted((r) => r.projectId === projectId && r.status === 'running')
+        .length > 0
+    );
   }
   async countStartedSince() {
     return 0;
@@ -143,7 +194,9 @@ class FakeRuns implements RunRepository {
     return this.rateLimit;
   }
   async latestAgentUnavailable(agent: string) {
-    const [latest] = this.sorted((r) => r.agent === agent && r.outcome === 'agent-unavailable');
+    const [latest] = this.sorted(
+      (r) => r.agent === agent && r.outcome === 'agent-unavailable',
+    );
     return latest?.finishedAt ?? null;
   }
 }
@@ -182,14 +235,22 @@ class FakeAgents implements AgentGateway {
   prompts: string[] = [];
   constructor(
     private readonly workspace: FakeWorkspace,
-    public script: { ok: boolean; result?: object | null; stalled?: boolean } = { ok: true },
+    public script: {
+      ok: boolean;
+      result?: object | null;
+      stalled?: boolean;
+    } = { ok: true },
   ) {}
   defaultModel() {
     return null;
   }
-  async runSession(_: AgentKind, request: { prompt: string }): Promise<AgentSessionOutcome> {
+  async runSession(
+    _: AgentKind,
+    request: { prompt: string },
+  ): Promise<AgentSessionOutcome> {
     this.prompts.push(request.prompt);
-    if (this.script.result) this.workspace.result = JSON.stringify(this.script.result);
+    if (this.script.result)
+      this.workspace.result = JSON.stringify(this.script.result);
     return {
       ok: this.script.ok,
       text: 'listo',
@@ -203,7 +264,12 @@ class FakeAgents implements AgentGateway {
 }
 
 class FakeHost implements RepositoryHost {
-  publishResult: PublishResult = { commitSha: 'abc1234', changed: true, foreignAuthors: [], secrets: [] };
+  publishResult: PublishResult = {
+    commitSha: 'abc1234',
+    changed: true,
+    foreignAuthors: [],
+    secrets: [],
+  };
   async defaultOwner() {
     return 'o';
   }
@@ -222,14 +288,28 @@ class FakeHost implements RepositoryHost {
 }
 
 class FakeVerifier implements ProjectVerifier {
-  result: VerifyResult = { ran: true, ok: true, command: 'npm test', output: 'ok' };
+  result: VerifyResult = {
+    ran: true,
+    ok: true,
+    command: 'npm test',
+    output: 'ok',
+  };
   async verify() {
     return this.result;
   }
 }
 
-const noStream: RunEventStream = { open() {}, push() {}, close() {}, subscribe: () => null };
-const events: FactoryEventPublisher = { emit() {}, subscribe: () => () => {}, latest: () => [] };
+const noStream: RunEventStream = {
+  open() {},
+  push() {},
+  close() {},
+  subscribe: () => null,
+};
+const events: FactoryEventPublisher = {
+  emit() {},
+  subscribe: () => () => {},
+  latest: () => [],
+};
 
 const settings: FactorySettings = {
   githubEnabled: true,
@@ -258,10 +338,35 @@ function setup(phase = ProjectPhase.building()) {
 
   const persistence = new ProjectPersistenceService(projects);
   const board = new IssueBoardService(tracker, events);
-  const execution = new RunExecutionService(runs, agents, host, workspace, verifier, noStream, events);
+  const execution = new RunExecutionService(
+    runs,
+    agents,
+    host,
+    workspace,
+    verifier,
+    noStream,
+    events,
+  );
   const pause = new GetRateLimitPauseUseCase(runs, settings);
-  const conclude = new ConcludeIssueRunUseCase(persistence, board, execution, runs, workspace, events, settings);
-  const tick = new RunOrchestratorTickUseCase(persistence, board, execution, runs, pause, conclude, events, settings);
+  const conclude = new ConcludeIssueRunUseCase(
+    persistence,
+    board,
+    execution,
+    runs,
+    workspace,
+    events,
+    settings,
+  );
+  const tick = new RunOrchestratorTickUseCase(
+    persistence,
+    board,
+    execution,
+    runs,
+    pause,
+    conclude,
+    events,
+    settings,
+  );
 
   // Espera a que termine el cierre que la vuelta lanza en segundo plano.
   let concluding: Promise<void> | null = null;
@@ -270,7 +375,11 @@ function setup(phase = ProjectPhase.building()) {
   const round = async () => {
     concluding = null;
     const actions = await tick.execute();
-    for (let i = 0; i < 100 && actions.some((a) => a.action === 'started') && !concluding; i++) {
+    for (
+      let i = 0;
+      i < 100 && actions.some((a) => a.action === 'started') && !concluding;
+      i++
+    ) {
       await new Promise((resolve) => setImmediate(resolve));
     }
     await concluding;
@@ -295,7 +404,11 @@ describe('bucle de la fábrica', () => {
     const n = f.tracker.add('Sumar', ['factory:ready']);
     f.agents.script = {
       ok: true,
-      result: { status: 'done', summary: 'sumé', nextIssues: [{ title: 'Restar', priority: 'p1' }] },
+      result: {
+        status: 'done',
+        summary: 'sumé',
+        nextIssues: [{ title: 'Restar', priority: 'p1' }],
+      },
     };
 
     const actions = await f.round();
@@ -304,27 +417,47 @@ describe('bucle de la fábrica', () => {
     expect(f.tracker.closed).toEqual([n]);
     expect(f.tracker.lastComment(n)).toContain('Commit: abc1234');
     const next = [...f.tracker.open.values()].find((i) => i.title === 'Restar');
-    expect(next?.labels).toEqual(['factory:ready', 'type:feature', 'priority:p1']);
+    expect(next?.labels).toEqual([
+      'factory:ready',
+      'type:feature',
+      'priority:p1',
+    ]);
     expect([...f.runs.runs.values()][0].outcome).toBe('done');
   });
 
   it('pausa para el humano y retoma cuando responde', async () => {
     const f = setup();
     const n = f.tracker.add('Clima', ['factory:ready']);
-    f.agents.script = { ok: true, result: { status: 'needs-human', summary: 'x', humanRequest: 'Falta WEATHER_KEY' } };
+    f.agents.script = {
+      ok: true,
+      result: {
+        status: 'needs-human',
+        summary: 'x',
+        humanRequest: 'Falta WEATHER_KEY',
+      },
+    };
 
     await f.round();
     expect(f.tracker.status(n)).toBe('factory:needs-human');
     expect(f.tracker.lastComment(n)).toContain('Falta WEATHER_KEY');
 
     // Sin respuesta humana no se retoma.
-    f.agents.script = { ok: true, result: { status: 'done', summary: 'hecho' } };
+    f.agents.script = {
+      ok: true,
+      result: { status: 'done', summary: 'hecho' },
+    };
     await f.round();
     expect(f.tracker.status(n)).toBe('factory:needs-human');
 
-    await f.tracker.humanComment(RepositoryRef.from('o', 'demo'), n, 'Ya está en .env');
+    await f.tracker.humanComment(
+      RepositoryRef.from('o', 'demo'),
+      n,
+      'Ya está en .env',
+    );
     const actions = await f.round();
-    expect(actions.map((a) => a.action)).toEqual(expect.arrayContaining(['resumed', 'started']));
+    expect(actions.map((a) => a.action)).toEqual(
+      expect.arrayContaining(['resumed', 'started']),
+    );
     expect(f.tracker.closed).toEqual([n]);
     expect(f.agents.prompts.at(-1)).toContain('[humano @moi] Ya está en .env');
   });
@@ -333,7 +466,12 @@ describe('bucle de la fábrica', () => {
     const f = setup();
     const n = f.tracker.add('Roto', ['factory:ready']);
     f.agents.script = { ok: true, result: { status: 'done', summary: 'x' } };
-    f.verifier.result = { ran: true, ok: false, command: 'npm test', output: 'rojo' };
+    f.verifier.result = {
+      ran: true,
+      ok: false,
+      command: 'npm test',
+      output: 'rojo',
+    };
 
     await f.round();
     expect(f.tracker.status(n)).toBe('factory:ready');
@@ -357,7 +495,9 @@ describe('bucle de la fábrica', () => {
     expect(f.tracker.lastComment(n)).not.toContain('Intento');
     expect([...f.runs.runs.values()][0].outcome).toBe('agent-unavailable');
     const actions = await f.round();
-    expect(actions.find((a) => a.action === 'skipped')?.detail).toContain('opencode no respondió');
+    expect(actions.find((a) => a.action === 'skipped')?.detail).toContain(
+      'opencode no respondió',
+    );
   });
 
   it('secretos en el diff: no se publica y va al humano', async () => {
@@ -379,10 +519,15 @@ describe('bucle de la fábrica', () => {
   it('triaje: toma issues abiertos por personas', async () => {
     const f = setup();
     const n = f.tracker.add('Bug de una persona', ['type:bug']);
-    f.agents.script = { ok: true, result: { status: 'done', summary: 'arreglado' } };
+    f.agents.script = {
+      ok: true,
+      result: { status: 'done', summary: 'arreglado' },
+    };
 
     const actions = await f.round();
-    expect(actions.map((a) => a.action)).toEqual(expect.arrayContaining(['triaged', 'started']));
+    expect(actions.map((a) => a.action)).toEqual(
+      expect.arrayContaining(['triaged', 'started']),
+    );
     expect(f.tracker.closed).toEqual([n]);
   });
 
@@ -391,16 +536,29 @@ describe('bucle de la fábrica', () => {
     f.tracker.add('Definir', ['factory:ready', 'role:discovery']);
     f.agents.script = {
       ok: true,
-      result: { status: 'done', summary: 'visión', nextIssues: [{ title: 'Planear', role: 'constructor' }] },
+      result: {
+        status: 'done',
+        summary: 'visión',
+        nextIssues: [{ title: 'Planear', role: 'constructor' }],
+      },
     };
 
     await f.round();
     expect(f.current().phase).toBe('planning');
     expect(f.host.messages).toContain('chore(factory): fase planning');
-    const plan = [...f.tracker.open.values()].find((i) => i.title === 'Planear');
+    const plan = [...f.tracker.open.values()].find(
+      (i) => i.title === 'Planear',
+    );
     expect(plan?.labels).toContain('role:planner');
 
-    f.agents.script = { ok: true, result: { status: 'done', summary: 'backlog', nextIssues: [{ title: 'Esqueleto' }] } };
+    f.agents.script = {
+      ok: true,
+      result: {
+        status: 'done',
+        summary: 'backlog',
+        nextIssues: [{ title: 'Esqueleto' }],
+      },
+    };
     await f.round();
     expect(f.current().phase).toBe('building');
     expect(f.agents.prompts.at(-1)).toContain('PLANIFICADOR');
@@ -419,7 +577,10 @@ describe('bucle de la fábrica', () => {
     f.tracker.add('Revisar', ['factory:ready', 'role:planner']);
     f.workspace.files.set('README.md', 'x'.repeat(300));
     f.workspace.files.set('docs/vision.md', '# visión');
-    f.agents.script = { ok: true, result: { status: 'done', summary: 'listo', productionReady: true } };
+    f.agents.script = {
+      ok: true,
+      result: { status: 'done', summary: 'listo', productionReady: true },
+    };
 
     await f.round();
     expect(f.current().phase).toBe('maintenance');
@@ -432,17 +593,26 @@ describe('bucle de la fábrica', () => {
   it('production-ready con checklist en rojo abre un p0', async () => {
     const f = setup();
     f.tracker.add('Revisar', ['factory:ready', 'role:planner']);
-    f.agents.script = { ok: true, result: { status: 'done', summary: 'listo', productionReady: true } };
+    f.agents.script = {
+      ok: true,
+      result: { status: 'done', summary: 'listo', productionReady: true },
+    };
 
     await f.round();
     expect(f.current().phase).toBe('building');
-    const fix = [...f.tracker.open.values()].find((i) => i.title === 'Cumplir el checklist production-ready');
+    const fix = [...f.tracker.open.values()].find(
+      (i) => i.title === 'Cumplir el checklist production-ready',
+    );
     expect(fix?.labels).toContain('priority:p0');
   });
 
   it('pausa la suscripción de Claude solo para proyectos con Claude Code', async () => {
     const f = setup();
-    f.runs.rateLimit = { utilization: 0.95, resetsAt: Date.now() / 1000 + 3600, status: 'allowed_warning' };
+    f.runs.rateLimit = {
+      utilization: 0.95,
+      resetsAt: Date.now() / 1000 + 3600,
+      status: 'allowed_warning',
+    };
     f.tracker.add('Algo', ['factory:ready']);
     f.agents.script = { ok: true, result: { status: 'done', summary: 'ok' } };
 
@@ -452,6 +622,8 @@ describe('bucle de la fábrica', () => {
     f.current().agent = 'claude-code';
     f.tracker.add('Otra', ['factory:ready']);
     const actions = await f.round();
-    expect(actions.find((a) => a.action === 'skipped')?.detail).toContain('Ventana de Claude al 95%');
+    expect(actions.find((a) => a.action === 'skipped')?.detail).toContain(
+      'Ventana de Claude al 95%',
+    );
   });
 });

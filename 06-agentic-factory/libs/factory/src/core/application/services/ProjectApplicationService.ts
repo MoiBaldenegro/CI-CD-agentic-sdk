@@ -1,15 +1,24 @@
 import type { IssueCommentPrimitives } from '../../domain/Issue.entity.js';
-import type { ProjectPrimitives, ProjectSettingsChange } from '../../domain/Project.entity.js';
+import type {
+  ProjectPrimitives,
+  ProjectSettingsChange,
+} from '../../domain/Project.entity.js';
 import type { SecretName } from '../../domain/value-objects/project/SecretName.vo.js';
 import type {
   CreateProjectIssueCommand,
   CreateProjectIssueUseCase,
 } from '../use-cases/issues/CreateProjectIssue.use-case.js';
 import type { GetIssueCommentsUseCase } from '../use-cases/issues/GetIssueComments.use-case.js';
-import type { IssueView, ListProjectIssuesUseCase } from '../use-cases/issues/ListProjectIssues.use-case.js';
+import type {
+  IssueView,
+  ListProjectIssuesUseCase,
+} from '../use-cases/issues/ListProjectIssues.use-case.js';
 import type { CloseIssueUseCase } from '../use-cases/issues/CloseIssue.use-case.js';
 import type { ResumeIssueUseCase } from '../use-cases/issues/ResumeIssue.use-case.js';
-import type { CreateProjectCommand, CreateProjectUseCase } from '../use-cases/projects/CreateProject.use-case.js';
+import type {
+  CreateProjectCommand,
+  CreateProjectUseCase,
+} from '../use-cases/projects/CreateProject.use-case.js';
 import type {
   CreateProjectFromIdeaCommand,
   CreateProjectFromIdeaResult,
@@ -41,7 +50,9 @@ export class ProjectApplicationService {
     return this.createProjectUseCase.execute(command);
   }
 
-  createProjectFromIdea(command: CreateProjectFromIdeaCommand): Promise<CreateProjectFromIdeaResult> {
+  createProjectFromIdea(
+    command: CreateProjectFromIdeaCommand,
+  ): Promise<CreateProjectFromIdeaResult> {
     return this.createProjectFromIdeaUseCase.execute(command);
   }
 
@@ -53,7 +64,10 @@ export class ProjectApplicationService {
     return this.listProjectsUseCase.execute();
   }
 
-  updateProject(slug: string, change: ProjectSettingsChange): Promise<ProjectPrimitives> {
+  updateProject(
+    slug: string,
+    change: ProjectSettingsChange,
+  ): Promise<ProjectPrimitives> {
     return this.updateProjectUseCase.execute(slug, change);
   }
 
@@ -61,7 +75,11 @@ export class ProjectApplicationService {
     return this.listProjectSecretsUseCase.execute(slug);
   }
 
-  setSecret(slug: string, name: SecretName, value: string | null): Promise<string[]> {
+  setSecret(
+    slug: string,
+    name: SecretName,
+    value: string | null,
+  ): Promise<string[]> {
     return this.setProjectSecretUseCase.execute(slug, name, value);
   }
 
@@ -69,19 +87,33 @@ export class ProjectApplicationService {
     return this.listProjectIssuesUseCase.execute(slug, fresh);
   }
 
-  createIssue(slug: string, command: CreateProjectIssueCommand): Promise<{ number: number }> {
+  createIssue(
+    slug: string,
+    command: CreateProjectIssueCommand,
+  ): Promise<{ number: number }> {
     return this.createProjectIssueUseCase.execute(slug, command);
   }
 
-  issueComments(slug: string, number: number): Promise<IssueCommentPrimitives[]> {
+  issueComments(
+    slug: string,
+    number: number,
+  ): Promise<IssueCommentPrimitives[]> {
     return this.getIssueCommentsUseCase.execute(slug, number);
   }
 
-  resumeIssue(slug: string, number: number, comment: string | null): Promise<{ number: number; status: string }> {
+  resumeIssue(
+    slug: string,
+    number: number,
+    comment: string | null,
+  ): Promise<{ number: number; status: string }> {
     return this.resumeIssueUseCase.execute(slug, number, comment);
   }
 
-  closeIssue(slug: string, number: number, comment: string | null): Promise<{ number: number; status: 'closed' }> {
+  closeIssue(
+    slug: string,
+    number: number,
+    comment: string | null,
+  ): Promise<{ number: number; status: 'closed' }> {
     return this.closeIssueUseCase.execute(slug, number, comment);
   }
 }

@@ -8,7 +8,10 @@ export class GetRunUseCase {
   async execute(id: string): Promise<RunPrimitives> {
     const run = await this.runRepository.getById(id);
     if (run === null) {
-      throw new ResourceNotFoundError('RUN_NOT_FOUND', `Run ${id} was not found`);
+      throw new ResourceNotFoundError(
+        'RUN_NOT_FOUND',
+        `Run ${id} was not found`,
+      );
     }
     return run;
   }

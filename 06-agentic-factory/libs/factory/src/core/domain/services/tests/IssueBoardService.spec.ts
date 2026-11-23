@@ -11,7 +11,10 @@ const project = {
   repository: { owner: 'o', name: 'r', baseBranch: 'main' },
 } as unknown as ProjectPrimitives;
 
-const issue = (number: number, labels: string[] = ['factory:ready']): IssuePrimitives => ({
+const issue = (
+  number: number,
+  labels: string[] = ['factory:ready'],
+): IssuePrimitives => ({
   number,
   title: `#${number}`,
   body: '',
@@ -23,7 +26,9 @@ const issue = (number: number, labels: string[] = ['factory:ready']): IssuePrimi
 function setup() {
   const pending: Array<(issues: IssuePrimitives[]) => void> = [];
   const tracker = {
-    listOpen: jest.fn(() => new Promise<IssuePrimitives[]>((resolve) => pending.push(resolve))),
+    listOpen: jest.fn(
+      () => new Promise<IssuePrimitives[]>((resolve) => pending.push(resolve)),
+    ),
     setStatus: jest.fn(async () => undefined),
   } as unknown as IssueTracker & { listOpen: jest.Mock };
   const events = { emit: jest.fn() } as unknown as FactoryEventPublisher;

@@ -33,7 +33,9 @@ export class CreateProjectFromIdeaUseCase {
     private readonly issueBoardService: IssueBoardServicePort,
   ) {}
 
-  async execute(command: CreateProjectFromIdeaCommand): Promise<CreateProjectFromIdeaResult> {
+  async execute(
+    command: CreateProjectFromIdeaCommand,
+  ): Promise<CreateProjectFromIdeaResult> {
     const idea = command.idea.trim();
     if (idea.length < MIN_IDEA || idea.length > MAX_IDEA) {
       throw new DomainValidationError(
@@ -59,7 +61,10 @@ export class CreateProjectFromIdeaUseCase {
       );
     }
 
-    const issue = await this.issueBoardService.create(project, discoveryIssue(idea));
+    const issue = await this.issueBoardService.create(
+      project,
+      discoveryIssue(idea),
+    );
     return { project, issue };
   }
 }

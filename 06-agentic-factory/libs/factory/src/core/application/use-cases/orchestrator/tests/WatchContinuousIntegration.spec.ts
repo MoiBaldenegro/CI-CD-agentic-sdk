@@ -1,4 +1,7 @@
-import type { IssuePrimitives, NewIssuePrimitives } from '../../../../domain/Issue.entity.js';
+import type {
+  IssuePrimitives,
+  NewIssuePrimitives,
+} from '../../../../domain/Issue.entity.js';
 import type { ProjectPrimitives } from '../../../../domain/Project.entity.js';
 import type {
   ContinuousIntegration,
@@ -39,7 +42,13 @@ function setup(runs: FailingWorkflowRun[]) {
     openIssues: async () => issues,
     create: async (_p: ProjectPrimitives, issue: NewIssuePrimitives) => {
       const number = issues.length + 1;
-      issues.push({ number, title: issue.title, body: issue.body, labels: issue.labels, createdAt: '' });
+      issues.push({
+        number,
+        title: issue.title,
+        body: issue.body,
+        labels: issue.labels,
+        createdAt: '',
+      });
       return number;
     },
   } as unknown as IssueBoardServicePort;
@@ -57,7 +66,9 @@ describe('WatchContinuousIntegrationUseCase', () => {
     expect(issues[0]!.body).toContain("export named 'glob'");
     expect(issues[0]!.body).toContain(failing.url);
     expect(issues[0]!.body).toContain(ciIssueMarker('CI'));
-    expect(issues[0]!.labels).toEqual(expect.arrayContaining(['factory:ready', 'type:bug', 'priority:p0']));
+    expect(issues[0]!.labels).toEqual(
+      expect.arrayContaining(['factory:ready', 'type:bug', 'priority:p0']),
+    );
   });
 
   it('no duplica el issue mientras siga abierto', async () => {

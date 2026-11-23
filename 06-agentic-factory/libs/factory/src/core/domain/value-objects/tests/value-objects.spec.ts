@@ -14,7 +14,9 @@ import { RunStatus } from '../run/RunStatus.vo';
 
 describe('ProjectSlug', () => {
   it('normaliza acentos y símbolos', () => {
-    expect(ProjectSlug.fromName('  Mi Proyecto Ñandú!! ').value).toBe('mi-proyecto-nandu');
+    expect(ProjectSlug.fromName('  Mi Proyecto Ñandú!! ').value).toBe(
+      'mi-proyecto-nandu',
+    );
   });
 
   it('rechaza nombres sin letras ni números', () => {
@@ -24,21 +26,31 @@ describe('ProjectSlug', () => {
 
 describe('ProjectName.fromIdea', () => {
   it('saca un nombre corto de la frase', () => {
-    expect(ProjectName.fromIdea('Quiero una app que convierta recetas en listas de compras. Debe...').value).toBe(
-      'convierta recetas en listas de compras',
+    expect(
+      ProjectName.fromIdea(
+        'Quiero una app que convierta recetas en listas de compras. Debe...',
+      ).value,
+    ).toBe('convierta recetas en listas de compras');
+    expect(ProjectName.fromIdea('Un bot de Telegram para gastos').value).toBe(
+      'Un bot de Telegram para gastos',
     );
-    expect(ProjectName.fromIdea('Un bot de Telegram para gastos').value).toBe('Un bot de Telegram para gastos');
   });
 });
 
 describe('ProjectPhase', () => {
   it('la fábrica solo avanza hacia adelante', () => {
-    expect(ProjectPhase.discovery().canAdvanceTo(ProjectPhase.planning())).toBe(true);
-    expect(ProjectPhase.planning().canAdvanceTo(ProjectPhase.maintenance())).toBe(true);
-    expect(ProjectPhase.building().canAdvanceTo(ProjectPhase.maintenance())).toBe(true);
-    expect(() => ProjectPhase.maintenance().assertCanAdvanceTo(ProjectPhase.building())).toThrow(
-      InvalidStateTransitionError,
+    expect(ProjectPhase.discovery().canAdvanceTo(ProjectPhase.planning())).toBe(
+      true,
     );
+    expect(
+      ProjectPhase.planning().canAdvanceTo(ProjectPhase.maintenance()),
+    ).toBe(true);
+    expect(
+      ProjectPhase.building().canAdvanceTo(ProjectPhase.maintenance()),
+    ).toBe(true);
+    expect(() =>
+      ProjectPhase.maintenance().assertCanAdvanceTo(ProjectPhase.building()),
+    ).toThrow(InvalidStateTransitionError);
   });
 
   it('solo construcción genera trabajo; mantenimiento no abre issues solo', () => {
@@ -54,7 +66,9 @@ describe('ProjectPhase', () => {
 
 describe('IssueStatus / IssueRole / IssuePriority', () => {
   it('leen las etiquetas del issue', () => {
-    expect(IssueStatus.fromLabels(['type:bug', 'factory:needs-human'])?.value).toBe('needs-human');
+    expect(
+      IssueStatus.fromLabels(['type:bug', 'factory:needs-human'])?.value,
+    ).toBe('needs-human');
     expect(IssueStatus.fromLabels(['factory:ignore'])).toBeNull();
     expect(IssueRole.fromLabels(['role:planner']).value).toBe('planner');
     expect(IssueRole.fromLabels([]).label).toBeNull();
@@ -74,9 +88,13 @@ describe('otros value objects', () => {
     const repo = RepositoryRef.from('dueno-ok', 'repo.x');
     expect(repo.cloneUrl).toBe('https://github.com/dueno-ok/repo.x.git');
     expect(repo.baseBranch).toBe('main');
-    expect(() => RepositoryRef.from('dueño', 'r')).toThrow(DomainValidationError);
+    expect(() => RepositoryRef.from('dueño', 'r')).toThrow(
+      DomainValidationError,
+    );
     expect(() => RepositoryRef.from('..', 'r')).toThrow(DomainValidationError);
-    expect(() => RepositoryRef.from('o', 'r/../x')).toThrow(DomainValidationError);
+    expect(() => RepositoryRef.from('o', 'r/../x')).toThrow(
+      DomainValidationError,
+    );
   });
 
   it('SecretName exige MAYUSCULAS y valores de una línea', () => {
@@ -94,7 +112,9 @@ describe('otros value objects', () => {
   });
 
   it('RunStatus y RunOutcome', () => {
-    expect(() => RunStatus.succeeded().assertTransitionTo(RunStatus.failed())).toThrow(InvalidStateTransitionError);
+    expect(() =>
+      RunStatus.succeeded().assertTransitionTo(RunStatus.failed()),
+    ).toThrow(InvalidStateTransitionError);
     expect(RunOutcome.isRecoverableFailure('tests-failed')).toBe(true);
     expect(RunOutcome.isRecoverableFailure('needs-human')).toBe(false);
     expect(RunOutcome.isRecoverableFailure(null)).toBe(false);

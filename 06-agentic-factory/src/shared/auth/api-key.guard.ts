@@ -38,7 +38,8 @@ export class ApiKeyGuard implements CanActivate {
 
     const request = context.switchToHttp().getRequest<Request>();
     const query = request.query?.key;
-    const provided = request.header('x-api-key') ?? (typeof query === 'string' ? query : '');
+    const provided =
+      request.header('x-api-key') ?? (typeof query === 'string' ? query : '');
     if (!safeEqual(provided, expected)) {
       throw new UnauthorizedException('x-api-key inválida');
     }

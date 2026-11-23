@@ -23,7 +23,10 @@ export class TypeOrmRunRepository implements RunRepository {
     return entity ? this.toPrimitives(entity) : null;
   }
 
-  async findByProject(projectId: string, take: number): Promise<RunPrimitives[]> {
+  async findByProject(
+    projectId: string,
+    take: number,
+  ): Promise<RunPrimitives[]> {
     const entities = await this.runs().find({
       where: { projectId },
       order: { startedAt: 'DESC' },
@@ -32,7 +35,11 @@ export class TypeOrmRunRepository implements RunRepository {
     return entities.map((entity) => this.toPrimitives(entity));
   }
 
-  async findByIssue(projectId: string, issueNumber: number, take: number): Promise<RunPrimitives[]> {
+  async findByIssue(
+    projectId: string,
+    issueNumber: number,
+    take: number,
+  ): Promise<RunPrimitives[]> {
     const entities = await this.runs().find({
       where: { projectId, issueNumber },
       order: { startedAt: 'DESC' },
@@ -54,7 +61,9 @@ export class TypeOrmRunRepository implements RunRepository {
   }
 
   countStartedSince(projectId: string, since: Date): Promise<number> {
-    return this.runs().count({ where: { projectId, startedAt: MoreThan(since) } });
+    return this.runs().count({
+      where: { projectId, startedAt: MoreThan(since) },
+    });
   }
 
   async startTimesSince(projectId: string, since: Date): Promise<Date[]> {
@@ -86,7 +95,11 @@ export class TypeOrmRunRepository implements RunRepository {
     );
   }
 
-  async eventsAfter(runId: string, afterSeq: number, take: number): Promise<StoredRunEvent[]> {
+  async eventsAfter(
+    runId: string,
+    afterSeq: number,
+    take: number,
+  ): Promise<StoredRunEvent[]> {
     const rows = await this.events().find({
       where: { runId, seq: MoreThan(afterSeq) },
       order: { seq: 'ASC' },

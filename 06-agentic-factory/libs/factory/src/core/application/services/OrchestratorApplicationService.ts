@@ -1,9 +1,21 @@
 import type { RunExecutionServicePort } from '../../domain/services/contracts/RunExecutionService.port.js';
-import type { FactorySettings, OrchestratorSettings } from '../FactorySettings.js';
-import type { FactoryState, GetFactoryStateUseCase } from '../use-cases/orchestrator/GetFactoryState.use-case.js';
-import type { GetInboxUseCase, InboxItem } from '../use-cases/orchestrator/GetInbox.use-case.js';
+import type {
+  FactorySettings,
+  OrchestratorSettings,
+} from '../FactorySettings.js';
+import type {
+  FactoryState,
+  GetFactoryStateUseCase,
+} from '../use-cases/orchestrator/GetFactoryState.use-case.js';
+import type {
+  GetInboxUseCase,
+  InboxItem,
+} from '../use-cases/orchestrator/GetInbox.use-case.js';
 import type { GetRateLimitPauseUseCase } from '../use-cases/orchestrator/GetRateLimitPause.use-case.js';
-import type { RunOrchestratorTickUseCase, TickAction } from '../use-cases/orchestrator/RunOrchestratorTick.use-case.js';
+import type {
+  RunOrchestratorTickUseCase,
+  TickAction,
+} from '../use-cases/orchestrator/RunOrchestratorTick.use-case.js';
 
 export class OrchestratorApplicationService {
   constructor(

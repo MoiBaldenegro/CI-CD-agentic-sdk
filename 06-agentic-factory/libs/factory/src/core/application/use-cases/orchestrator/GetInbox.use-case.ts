@@ -4,7 +4,10 @@ import { IssueStatus } from '../../../domain/value-objects/issue/IssueStatus.vo.
 import { ProjectPhase } from '../../../domain/value-objects/project/ProjectPhase.vo.js';
 import type { IssueBoardServicePort } from '../../../domain/services/contracts/IssueBoardService.port.js';
 import type { ProjectPersistenceServicePort } from '../../../domain/services/contracts/ProjectPersistenceService.port.js';
-import { toIssueView, type IssueView } from '../issues/ListProjectIssues.use-case.js';
+import {
+  toIssueView,
+  type IssueView,
+} from '../issues/ListProjectIssues.use-case.js';
 
 export interface InboxItem extends IssueView {
   readonly project: string;
@@ -24,8 +27,15 @@ export class GetInboxUseCase {
     const items: InboxItem[] = [];
 
     for (const project of await this.projectPersistenceService.findAll()) {
-      if (project.repository === null || ProjectPhase.from(project.phase).isStopped()) continue;
-      const repo = RepositoryRef.from(project.repository.owner, project.repository.name);
+      if (
+        project.repository === null ||
+        ProjectPhase.from(project.phase).isStopped()
+      )
+        continue;
+      const repo = RepositoryRef.from(
+        project.repository.owner,
+        project.repository.name,
+      );
 
       try {
         for (const issue of await this.issueBoardService.openIssues(project)) {
@@ -39,7 +49,9 @@ export class GetInboxUseCase {
         }
       } catch (error: unknown) {
         // Un repo inaccesible no rompe la bandeja.
-        this.logger.warn(`Bandeja: no se pudo leer ${repo.fullName}: ${String(error)}`);
+        this.logger.warn(
+          `Bandeja: no se pudo leer ${repo.fullName}: ${String(error)}`,
+        );
       }
     }
     return items;

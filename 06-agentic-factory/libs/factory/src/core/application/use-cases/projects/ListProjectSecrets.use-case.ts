@@ -10,6 +10,8 @@ export class ListProjectSecretsUseCase {
 
   async execute(slug: string): Promise<string[]> {
     const project = await this.projectPersistenceService.getBySlug(slug);
-    return [...(await this.workspace.readSecrets(project.directory)).keys()].sort();
+    return [
+      ...(await this.workspace.readSecrets(project.directory)).keys(),
+    ].sort();
   }
 }

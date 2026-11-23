@@ -14,12 +14,20 @@ export class SetProjectSecretUseCase {
     private readonly events: FactoryEventPublisher,
   ) {}
 
-  async execute(slug: string, name: SecretName, value: string | null): Promise<string[]> {
+  async execute(
+    slug: string,
+    name: SecretName,
+    value: string | null,
+  ): Promise<string[]> {
     const project = await this.projectPersistenceService.getBySlug(slug);
     await this.workspace.writeSecret(project.directory, name.value, value);
 
-    this.logger.log(`Secreto ${name.value} ${value === null ? 'borrado' : 'guardado'} en ${slug}`);
+    this.logger.log(
+      `Secreto ${name.value} ${value === null ? 'borrado' : 'guardado'} en ${slug}`,
+    );
     this.events.emit('project.updated', slug, { secret: name.value });
-    return [...(await this.workspace.readSecrets(project.directory)).keys()].sort();
+    return [
+      ...(await this.workspace.readSecrets(project.directory)).keys(),
+    ].sort();
   }
 }

@@ -74,20 +74,30 @@ const DEFAULT_CLAUDE_DISALLOWED_TOOLS = [
 export function resolveCliAgentConfig(): CliAgentConfig {
   const configured = optionalEnv('DEFAULT_AGENT');
   const timeout = Number(optionalEnv('AGENT_TIMEOUT_MS') ?? DEFAULT_TIMEOUT_MS);
-  const idle = Number(optionalEnv('AGENT_IDLE_TIMEOUT_MS') ?? DEFAULT_IDLE_TIMEOUT_MS);
+  const idle = Number(
+    optionalEnv('AGENT_IDLE_TIMEOUT_MS') ?? DEFAULT_IDLE_TIMEOUT_MS,
+  );
 
   return {
     defaultKind: AgentKind.isValid(configured) ? configured : 'claude-code',
-    timeoutMs: Number.isFinite(timeout) && timeout > 0 ? timeout : DEFAULT_TIMEOUT_MS,
-    idleTimeoutMs: Number.isFinite(idle) && idle > 0 ? idle : DEFAULT_IDLE_TIMEOUT_MS,
+    timeoutMs:
+      Number.isFinite(timeout) && timeout > 0 ? timeout : DEFAULT_TIMEOUT_MS,
+    idleTimeoutMs:
+      Number.isFinite(idle) && idle > 0 ? idle : DEFAULT_IDLE_TIMEOUT_MS,
     models: {
       'claude-code': optionalEnv('CLAUDE_MODEL') ?? null,
       opencode: optionalEnv('OPENCODE_MODEL') ?? null,
     },
     claude: {
       bin: optionalEnv('CLAUDE_BIN'),
-      allowedTools: listEnv('CLAUDE_ALLOWED_TOOLS', DEFAULT_CLAUDE_ALLOWED_TOOLS),
-      disallowedTools: listEnv('CLAUDE_DISALLOWED_TOOLS', DEFAULT_CLAUDE_DISALLOWED_TOOLS),
+      allowedTools: listEnv(
+        'CLAUDE_ALLOWED_TOOLS',
+        DEFAULT_CLAUDE_ALLOWED_TOOLS,
+      ),
+      disallowedTools: listEnv(
+        'CLAUDE_DISALLOWED_TOOLS',
+        DEFAULT_CLAUDE_DISALLOWED_TOOLS,
+      ),
     },
     opencode: {
       bin: optionalEnv('OPENCODE_BIN'),

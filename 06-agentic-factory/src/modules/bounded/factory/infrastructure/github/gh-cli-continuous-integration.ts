@@ -39,7 +39,9 @@ export class GhCliContinuousIntegration implements ContinuousIntegration {
       'databaseId,workflowName,status,conclusion,headSha,displayTitle,url',
     ]);
     const failing: FailingWorkflowRun[] = [];
-    for (const latest of latestCompletedByWorkflow(JSON.parse(output || '[]') as GhRun[])) {
+    for (const latest of latestCompletedByWorkflow(
+      JSON.parse(output || '[]') as GhRun[],
+    )) {
       if (latest.conclusion !== 'failure') continue;
       failing.push({
         workflow: latest.workflowName,
@@ -53,7 +55,10 @@ export class GhCliContinuousIntegration implements ContinuousIntegration {
     return failing;
   }
 
-  private async failedLogTail(repo: RepositoryRef, runId: number): Promise<string> {
+  private async failedLogTail(
+    repo: RepositoryRef,
+    runId: number,
+  ): Promise<string> {
     try {
       const log = await run(ghExecutable(), [
         'run',
@@ -74,7 +79,11 @@ export class GhCliContinuousIntegration implements ContinuousIntegration {
 export function latestCompletedByWorkflow(runs: readonly GhRun[]): GhRun[] {
   const latest = new Map<string, GhRun>();
   for (const item of runs) {
-    if (item.status !== 'completed' || item.conclusion === 'cancelled' || item.conclusion === 'skipped') {
+    if (
+      item.status !== 'completed' ||
+      item.conclusion === 'cancelled' ||
+      item.conclusion === 'skipped'
+    ) {
       continue;
     }
     if (!latest.has(item.workflowName)) latest.set(item.workflowName, item);
@@ -90,7 +99,15 @@ export function cleanLogTail(log: string): string {
   const lines = log
     .split(/\r?\n/)
     .map((line) => line.replace(/\x1b\[[0-9;]*m/g, ''))
-    .map((line) => line.replace(/^[^\t]*\t[^\t]*\t﻿?\d{4}-\d{2}-\d{2}T[\d:.]+Z ?/, ''))
-    .filter((line) => line.trim() !== '' && !/^##\[(group|endgroup)\]/.test(line));
-  return lines.slice(-LOG_TAIL_LINES).join('\n').slice(-LOG_TAIL_CHARS).replace(/```/g, "'''");
+    .map((line) =>
+      line.replace(/^[^\t]*\t[^\t]*\t﻿?\d{4}-\d{2}-\d{2}T[\d:.]+Z ?/, ''),
+    )
+    .filter(
+      (line) => line.trim() !== '' && !/^##\[(group|endgroup)\]/.test(line),
+    );
+  return lines
+    .slice(-LOG_TAIL_LINES)
+    .join('\n')
+    .slice(-LOG_TAIL_CHARS)
+    .replace(/```/g, "'''");
 }

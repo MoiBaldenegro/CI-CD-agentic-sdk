@@ -6,7 +6,10 @@ export class CancelRunUseCase {
 
   execute(id: string): { cancelled: true } {
     if (!this.runExecutionService.cancel(id)) {
-      throw new ResourceNotFoundError('RUN_NOT_RUNNING', `Run ${id} is not in progress`);
+      throw new ResourceNotFoundError(
+        'RUN_NOT_RUNNING',
+        `Run ${id} is not in progress`,
+      );
     }
     return { cancelled: true };
   }

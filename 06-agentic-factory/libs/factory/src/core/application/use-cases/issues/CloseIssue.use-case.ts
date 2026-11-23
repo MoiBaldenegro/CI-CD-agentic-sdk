@@ -24,12 +24,19 @@ export class CloseIssueUseCase {
       (open) => open.number === number,
     );
     if (!issue) {
-      throw new ResourceNotFoundError('ISSUE_NOT_OPEN', `Issue #${number} is not open`);
+      throw new ResourceNotFoundError(
+        'ISSUE_NOT_OPEN',
+        `Issue #${number} is not open`,
+      );
     }
 
     const reason = comment?.trim();
     if (reason) {
-      await this.issueBoardService.humanComment(project, number, reason.slice(0, MAX_COMMENT));
+      await this.issueBoardService.humanComment(
+        project,
+        number,
+        reason.slice(0, MAX_COMMENT),
+      );
     }
     await this.issueBoardService.close(project, issue, []);
     return { number, status: 'closed' };

@@ -31,11 +31,23 @@ export function detectVerifySteps(dir: string): Step[] {
   const manifest = join(dir, 'package.json');
   if (!existsSync(manifest)) return [];
 
-  let pkg: { scripts?: Record<string, string>; dependencies?: object; devDependencies?: object };
+  let pkg: {
+    scripts?: Record<string, string>;
+    dependencies?: object;
+    devDependencies?: object;
+  };
   try {
     pkg = JSON.parse(readFileSync(manifest, 'utf8')) as typeof pkg;
   } catch {
-    return [{ command: 'node', args: ['-e', 'JSON.parse(require("fs").readFileSync("package.json","utf8"))'] }];
+    return [
+      {
+        command: 'node',
+        args: [
+          '-e',
+          'JSON.parse(require("fs").readFileSync("package.json","utf8"))',
+        ],
+      },
+    ];
   }
   const test = pkg.scripts?.test;
   if (!test || NO_TEST.test(test)) return [];
@@ -43,7 +55,9 @@ export function detectVerifySteps(dir: string): Step[] {
   const usesPnpm = existsSync(join(dir, 'pnpm-lock.yaml'));
   const manager = usesPnpm ? 'pnpm' : 'npm';
   const hasDeps =
-    Object.keys(pkg.dependencies ?? {}).length + Object.keys(pkg.devDependencies ?? {}).length > 0;
+    Object.keys(pkg.dependencies ?? {}).length +
+      Object.keys(pkg.devDependencies ?? {}).length >
+    0;
 
   const steps: Step[] = [];
   if (hasDeps) {
@@ -61,7 +75,11 @@ export function detectVerifySteps(dir: string): Step[] {
 
 export async function verifyProject(
   dir: string,
-  options: { timeoutMs?: number; signal?: AbortSignal; env?: Record<string, string> } = {},
+  options: {
+    timeoutMs?: number;
+    signal?: AbortSignal;
+    env?: Record<string, string>;
+  } = {},
 ): Promise<VerifyResult> {
   const steps = detectVerifySteps(dir);
   if (steps.length === 0) {
@@ -71,13 +89,24 @@ export async function verifyProject(
   let output = '';
   for (const step of steps) {
     const label = `${step.command} ${step.args.join(' ')}`;
-    const result = await runStep(dir, step, options.timeoutMs ?? 10 * 60_000, options.signal, options.env);
+    const result = await runStep(
+      dir,
+      step,
+      options.timeoutMs ?? 10 * 60_000,
+      options.signal,
+      options.env,
+    );
     output += `$ ${label}\n${result.output}\n`;
     if (!result.ok) {
       return { ran: true, ok: false, command: label, output: tail(output) };
     }
   }
-  return { ran: true, ok: true, command: steps.map((s) => `${s.command} ${s.args.join(' ')}`).join(' && '), output: tail(output) };
+  return {
+    ran: true,
+    ok: true,
+    command: steps.map((s) => `${s.command} ${s.args.join(' ')}`).join(' && '),
+    output: tail(output),
+  };
 }
 
 function runStep(
@@ -92,7 +121,13 @@ function runStep(
       cwd,
       shell: process.platform === 'win32',
       windowsHide: true,
-      env: { ...process.env, ...extraEnv, CI: 'true', FORCE_COLOR: '0', NO_COLOR: '1' },
+      env: {
+        ...process.env,
+        ...extraEnv,
+        CI: 'true',
+        FORCE_COLOR: '0',
+        NO_COLOR: '1',
+      },
     });
     let output = '';
     const append = (chunk: Buffer) => {
@@ -103,7 +138,9 @@ function runStep(
 
     const kill = () => {
       if (process.platform === 'win32' && child.pid) {
-        spawn('taskkill', ['/pid', String(child.pid), '/T', '/F'], { windowsHide: true });
+        spawn('taskkill', ['/pid', String(child.pid), '/T', '/F'], {
+          windowsHide: true,
+        });
       } else {
         child.kill('SIGKILL');
       }
